@@ -7,33 +7,22 @@
       "name": "client-contract.pdf",
       "kind": "pdf",
       "ext": "pdf",
-      "bytes": 1326,
-      "modified": "2026-10-24T06:03:40.548Z",
-      "pages": 3
+      "bytes": 1800,
+      "modified": "2026-12-29T17:37:44.234Z",
+      "pages": 3,
+      "title": "Photography agreement"
     },
     {
       "name": "drone-pass.mp4",
       "kind": "video",
       "ext": "mp4",
-      "bytes": 3214720,
-      "modified": "2026-10-24T06:03:13.904Z",
+      "bytes": 2614467,
+      "modified": "2026-12-29T17:37:43.872Z",
       "durationSec": 8,
       "codec": "h264",
       "width": 1280,
-      "height": 720
-    },
-    {
-      "name …
-
-> create_lane {"name":"Client docs"}
-{
-  "lanes": [
-    "Picks",
-    "Maybe",
-    "Rejects",
-    "Client docs"
-  ]
-}
+      "height": 720,
+    …
 
 > assess_photos {}
 {
@@ -178,70 +167,339 @@
   "reason": "out of focus"
 }
 
-> move_to_lane {"file":"client-contract.pdf","lane":"Client docs","reason":"3-page contract"}
+> read_document {"file":"scan-0193.pdf"}
 {
-  "from": "client-contract.pdf",
-  "to": "Client docs\\client-contract.pdf",
-  "lane": "Client docs",
-  "reason": "3-page contract"
+  "file": "scan-0193.pdf",
+  "ext": "pdf",
+  "pageCount": 1,
+  "title": "Scan",
+  "author": null,
+  "words": 25,
+  "chars": 152,
+  "truncated": false,
+  "text": "--- page 1 ---\nINVOICE 2026-114\nHarbor Hotel, events desk\nCoverage, 6 hours ........ IDR 7,500,000\nTotal due ........ IDR 7,500,000\nDue 30 November 2026"
 }
 
-> move_to_lane {"file":"drone-pass.mp4","lane":"Picks","reason":"only video, trim below"}
+> read_document {"file":"client-contract.pdf"}
+{
+  "file": "client-contract.pdf",
+  "ext": "pdf",
+  "pageCount": 3,
+  "title": "Photography agreement",
+  "author": null,
+  "words": 69,
+  "chars": 425,
+  "truncated": false,
+  "text": "--- page 1 ---\nPhotography agreement, page 1\nBetween Studio Demo and Harbor Hotel.\nThe photographer delivers 40 edited images within 14 days.\n--- page 2 ---\nPhotography agreement, page 2\nBetween Studio Demo and Harbor Hotel.\nThe photographer delivers 40 edited images within 14 days.\n--- page 3 ---\nPhotography agreement, page 3\nBetween Studio Demo and Harbor Hotel.\nThe photographer delivers 40 edited …
+
+> move_many {"moves":[{"file":"client-contract.pdf","lane":"Client docs","reason":"3-page photography agreement"},{"file":"scan-0193.pdf","lane":"Client docs","reason":"Invoice 2026-114 for Harbor Hotel"},{"file":"shot-list.csv","lane":"Client docs","reason":"shot list for the client"}]}
+{
+  "moved": 3,
+  "failed": 0,
+  "results": [
+    {
+      "ok": true,
+      "from": "client-contract.pdf",
+      "to": "Client docs\\client-contract.pdf",
+      "lane": "Client docs",
+      "reason": "3-page photography agreement"
+    },
+    {
+      "ok": true,
+      "from": "scan-0193.pdf",
+      "to": "Client docs\\scan-0193.pdf",
+      "lane": "Client docs",
+      "reason": "Invoice 2026-114 for Harbor Hotel"
+    },
+    {
+      "ok": true,
+      "from": "shot-list.csv",
+      "to": "Client docs\\shot-list.csv",
+      "lane": "Client docs",
+      "reason": "shot list for the client"
+    }
+   …
+
+> edit_pdf {"file":"Client docs/client-contract.pdf","pageNumbers":true,"watermark":"DRAFT"}
+{
+  "output": "Client docs\\client-contract-edit.pdf",
+  "bytes": 2841,
+  "sha256": "22b14ade8e7300f13e2814b722703e089c67e2df2e2da618beb075fcdeee5eed",
+  "pages": 3
+}
+
+> group_files {"by":"artist"}
+{
+  "by": "artist",
+  "total": 4,
+  "groups": [
+    {
+      "key": "Unknown artist",
+      "lane": "Unknown artist",
+      "count": 2,
+      "files": [
+        "drone-pass.mp4",
+        "notes.md"
+      ]
+    },
+    {
+      "key": "Kala Trio",
+      "lane": "Kala Trio",
+      "count": 1,
+      "files": [
+        "harbor-lights.mp3"
+      ]
+    },
+    {
+      "key": "Studio Demo",
+      "lane": "Studio Demo",
+      "count": 1,
+      "files": [
+        "night-ferry.mp3"
+      ]
+    }
+  ]
+}
+
+> move_many {"moves":[{"file":"night-ferry.mp3","lane":"Music","reason":"Studio Demo music bed"},{"file":"harbor-lights.mp3","lane":"Music","reason":"Kala Trio track"}]}
+{
+  "moved": 2,
+  "failed": 0,
+  "results": [
+    {
+      "ok": true,
+      "from": "night-ferry.mp3",
+      "to": "Music\\night-ferry.mp3",
+      "lane": "Music",
+      "reason": "Studio Demo music bed"
+    },
+    {
+      "ok": true,
+      "from": "harbor-lights.mp3",
+      "to": "Music\\harbor-lights.mp3",
+      "lane": "Music",
+      "reason": "Kala Trio track"
+    }
+  ]
+}
+
+> rename_files {"files":["Music/night-ferry.mp3","Music/harbor-lights.mp3"],"pattern":"{artist} - {title}"}
+{
+  "renamed": 2,
+  "results": [
+    {
+      "ok": true,
+      "from": "Music\\night-ferry.mp3",
+      "to": "Music\\Studio Demo - Night Ferry.mp3"
+    },
+    {
+      "ok": true,
+      "from": "Music\\harbor-lights.mp3",
+      "to": "Music\\Kala Trio - Harbor Lights.mp3"
+    }
+  ]
+}
+
+> analyze_audio {"file":"Music/Studio Demo - Night Ferry.mp3"}
+[image image/jpeg, 4 KB]
+
+> analyze_audio {"file":"Music/Studio Demo - Night Ferry.mp3"}
+{
+  "file": "Music/Studio Demo - Night Ferry.mp3",
+  "durationSec": 14.55,
+  "audio": {
+    "codec": "mp3",
+    "channels": 1,
+    "sampleRate": 44100
+  },
+  "integratedLufs": -45.2,
+  "loudnessRangeLu": 1.5,
+  "truePeakDb": -36.8,
+  "silences": [
+    {
+      "start": 0,
+      "end": 2
+    }
+  ],
+  "silentPct": 14,
+  "notes": [
+    "quiet: -45.2 LUFS, streaming platforms play around -14",
+    "2 s of silence at the start"
+  ]
+}
+
+> edit_audio {"file":"Music/Studio Demo - Night Ferry.mp3","startSec":2,"normalizeLufs":-14,"fadeOutSec":1}
+{
+  "output": "Music\\Studio Demo - Night Ferry-audio.mp3",
+  "bytes": 88894,
+  "sha256": "633f8acdcb303831a188a2b85341dccc58171ffdfda804b225db72585f11d747",
+  "durationSec": 12.55
+}
+
+> video_frames {"file":"drone-pass.mp4","count":8}
+[image image/jpeg, 52 KB]
+
+> video_frames {"file":"drone-pass.mp4","count":8}
+{
+  "file": "drone-pass.mp4",
+  "frames": [
+    {
+      "n": 1,
+      "atSec": 0.5
+    },
+    {
+      "n": 2,
+      "atSec": 1.5
+    },
+    {
+      "n": 3,
+      "atSec": 2.5
+    },
+    {
+      "n": 4,
+      "atSec": 3.5
+    },
+    {
+      "n": 5,
+      "atSec": 4.5
+    },
+    {
+      "n": 6,
+      "atSec": 5.5
+    },
+    {
+      "n": 7,
+      "atSec": 6.5
+    },
+    {
+      "n": 8,
+      "atSec": 7.5
+    }
+  ],
+  "durationSec": 8,
+  "video": {
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "audio": {
+    "codec": "aac",
+    "channels": 1,
+    "sampleRate": 441 …
+
+> move_to_lane {"file":"drone-pass.mp4","lane":"Picks","reason":"opens with 1.5 s black; usable from 1.6 s"}
 {
   "from": "drone-pass.mp4",
   "to": "Picks\\drone-pass.mp4",
   "lane": "Picks",
-  "reason": "only video, trim below"
+  "reason": "opens with 1.5 s black; usable from 1.6 s"
 }
 
-> move_to_lane {"file":"night-ferry.mp3","lane":"Maybe","reason":"music bed, not confirmed"}
+> edit_image {"files":["Picks/IMG_2041.jpg"],"aspect":"4:5","autoLevel":true,"sharpen":true,"watermark":"Studio Demo","format":"webp"}
 {
-  "from": "night-ferry.mp3",
-  "to": "Maybe\\night-ferry.mp3",
+  "edited": 1,
+  "results": [
+    {
+      "ok": true,
+      "source": "Picks/IMG_2041.jpg",
+      "output": "Picks\\IMG_2041-edit.webp",
+      "bytes": 509472,
+      "sha256": "6f014aeab4dc3d1deb73950c7a75b913905cc9fbe83b531fe3d8a1d3970f2f5a",
+      "width": 854,
+      "height": 1067
+    }
+  ]
+}
+
+> render_timeline {"name":"Harbor highlight","size":"1280x720","fps":25,"lane":"Picks","items":[{"title":"Harbor Shoot","subtitle":"Studio Demo","duration":2},{"file":"Picks/drone-pass.mp4","start":1.6,"end":5.6,"caption":"Harbor pass"},{"file":"Picks/IMG_2041.jpg","duration":2.5},{"file":"Picks/IMG_2045.jpg","duration":2.5}],"transition":{"type":"fade","duration":0.5},"music":{"file":"Music\\Studio Demo - Night Ferry-audio.mp3","volume":0.35,"duck":true}}
+{
+  "output": "Picks\\Harbor highlight.mp4",
+  "bytes": 3044537,
+  "sha256": "6b48ac57a947ea01d1f69c0d1ab55a1d4af9b700f29903b1d5026ce48f741c66",
+  "width": 1280,
+  "height": 720,
+  "fps": 25,
+  "durationSec": 9.54,
+  "items": 4,
+  "transition": "fade"
+}
+
+> video_frames {"file":"Picks\\Harbor highlight.mp4","count":4}
+[image image/jpeg, 22 KB]
+
+> video_frames {"file":"Picks\\Harbor highlight.mp4","count":4}
+{
+  "file": "Picks\\Harbor highlight.mp4",
+  "frames": [
+    {
+      "n": 1,
+      "atSec": 1.195
+    },
+    {
+      "n": 2,
+      "atSec": 3.585
+    },
+    {
+      "n": 3,
+      "atSec": 5.975
+    },
+    {
+      "n": 4,
+      "atSec": 8.365
+    }
+  ],
+  "durationSec": 9.56,
+  "video": {
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "fps": 25
+  },
+  "audio": {
+    "codec": "aac",
+    "channels": 2,
+    "sampleRate": 48000
+  }
+}
+
+> move_to_lane {"file":"notes.md","lane":"Maybe","reason":"check notes later"}
+{
+  "from": "notes.md",
+  "to": "Maybe\\notes.md",
   "lane": "Maybe",
-  "reason": "music bed, not confirmed"
+  "reason": "check notes later"
 }
 
-> move_to_lane {"file":"shot-list.csv","lane":"Client docs","reason":"shot list for the client"}
+> undo {"count":1}
 {
-  "from": "shot-list.csv",
-  "to": "Client docs\\shot-list.csv",
-  "lane": "Client docs",
-  "reason": "shot list for the client"
-}
-
-> resize_image {"file":"Picks/IMG_2041.jpg","width":1200,"format":"webp"}
-{
-  "output": "<workspace>\\Picks\\IMG_2041-1200xauto.webp",
-  "width": 1200,
-  "height": 800,
-  "bytes": 262042
-}
-
-> trim_media {"file":"Picks/drone-pass.mp4","startSec":1,"endSec":4}
-{
-  "output": "<workspace>\\Picks\\drone-pass-trim-1-4.mp4",
-  "bytes": 1654112
+  "undone": [
+    {
+      "from": "notes.md",
+      "to": "Maybe\\notes.md"
+    }
+  ],
+  "remaining": 15
 }
 
 > log_digest {}
 {
-  "sha256": "1f3b7978f414a367fa9de4f5d709b107afac58d07b6768bb70e0c32d7fc5434c",
-  "entries": 12
+  "sha256": "482a6dea3d17e84b1294e712e88660e44d5a6c75c7b29f0f3f96a01d03c5d2ee",
+  "entries": 22
 }
 
 > seal_run {}
 {
-  "signature": "2mU9BU34xv2kxLfku9eVrT8R3bCEWgBag7Hm8cwuYvbJeMPZzDte4QG1t5fj5Qc5oGcqpx9nexFmNNk4SSK88m6p",
-  "explorer": "https://explorer.solana.com/tx/2mU9BU34xv2kxLfku9eVrT8R3bCEWgBag7Hm8cwuYvbJeMPZzDte4QG1t5fj5Qc5oGcqpx9nexFmNNk4SSK88m6p?cluster=devnet",
-  "memo": "cullyard:v1 log=1f3b7978f414a367fa9de4f5d709b107afac58d07b6768bb70e0c32d7fc5434c entries=12",
-  "signer": "AsrL4uc9Ct7rhCASJXMhCtAX3k76RgkSsoe3pZFsBdyM"
+  "signature": "22zERsoycyf5xjjiLEG5rCvTsjXogyzkEMWXJfSpWwpe9hyg22gmTgXkinyGQeorjTWQ3pXkXZvA4aoYeva5ATLC",
+  "explorer": "https://explorer.solana.com/tx/22zERsoycyf5xjjiLEG5rCvTsjXogyzkEMWXJfSpWwpe9hyg22gmTgXkinyGQeorjTWQ3pXkXZvA4aoYeva5ATLC?cluster=devnet",
+  "memo": "cullyard:v1 log=482a6dea3d17e84b1294e712e88660e44d5a6c75c7b29f0f3f96a01d03c5d2ee entries=22",
+  "signer": "Bj3ryZWnB3a7nCBdnMTfwQt71AFhsweQDGW77i5UPosy"
 }
 
-> verify_seal {"signature":"2mU9BU34xv2kxLfku9eVrT8R3bCEWgBag7Hm8cwuYvbJeMPZzDte4QG1t5fj5Qc5oGcqpx9nexFmNNk4SSK88m6p"}
+> verify_seal {"signature":"22zERsoycyf5xjjiLEG5rCvTsjXogyzkEMWXJfSpWwpe9hyg22gmTgXkinyGQeorjTWQ3pXkXZvA4aoYeva5ATLC"}
 {
-  "signature": "2mU9BU34xv2kxLfku9eVrT8R3bCEWgBag7Hm8cwuYvbJeMPZzDte4QG1t5fj5Qc5oGcqpx9nexFmNNk4SSK88m6p",
-  "localSha256": "1f3b7978f414a367fa9de4f5d709b107afac58d07b6768bb70e0c32d7fc5434c",
-  "onChain": "cullyard:v1 log=1f3b7978f414a367fa9de4f5d709b107afac58d07b6768bb70e0c32d7fc5434c entries=12",
+  "signature": "22zERsoycyf5xjjiLEG5rCvTsjXogyzkEMWXJfSpWwpe9hyg22gmTgXkinyGQeorjTWQ3pXkXZvA4aoYeva5ATLC",
+  "localSha256": "482a6dea3d17e84b1294e712e88660e44d5a6c75c7b29f0f3f96a01d03c5d2ee",
+  "onChain": "cullyard:v1 log=482a6dea3d17e84b1294e712e88660e44d5a6c75c7b29f0f3f96a01d03c5d2ee entries=22",
   "match": true
 }

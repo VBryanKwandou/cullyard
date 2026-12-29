@@ -1,8 +1,8 @@
 # Cullyard
 
-Tell your agent how to sort. Watch the folders move.
+Tell your agent how to sort and edit. Watch the folders move.
 
-Cullyard is a local MCP server with a desk in the browser. Claude Code, Antigravity or any other MCP client reads every file in a folder, sorts it into lanes (Picks, Maybe, Rejects, or lanes you name), and trims or resizes copies when you ask. The desk at `http://127.0.0.1:4870` shows each move as it happens, and you can drag cards back if you disagree. When a sort is done, the agent can write a SHA-256 of the sort log into a Solana devnet memo, so anyone holding the log can check later that it was not edited.
+Cullyard is a local MCP server with a desk in the browser. Claude Code, Antigravity or any other MCP client reads every file in a folder (including EXIF, music tags, video specs, and PDF or Word text), sorts files into lanes (`Picks`, `Maybe`, `Rejects`, or lanes you name), edits photos, video, audio and PDFs as new copies, and renders multi-clip highlight films on a timeline. The desk at `http://127.0.0.1:4870` updates live with job progress, undo, and a built-in previewer for images, video, audio, PDFs and text. When a run finishes, the agent can write a SHA-256 of the log — covering every move, rename, undo, and edit output — into a Solana devnet memo.
 
 ![Desk after a sort, with the activity feed showing the devnet seal](web/img/04-desk-sealed.jpg)
 
@@ -10,24 +10,24 @@ Cullyard is a local MCP server with a desk in the browser. Claude Code, Antigrav
 
 | Kind | Examples | What the agent sees |
 | --- | --- | --- |
-| image | jpg, png, webp, heic, avif, gif, tiff | width, height, format |
-| raw | cr2, cr3, nef, arw, dng, raf | width, height when the decoder can read it |
-| video | mp4, mov, mkv, webm, avi, mts | duration, codec, frame size |
-| audio | mp3, flac, wav, m4a, ogg, opus | duration, title, artist |
-| pdf | pdf | page count |
-| document | docx, xlsx, csv, pptx, md, epub | kind and size |
-| archive, design, code, other | zip, psd, blend, py, anything else | kind and size |
+| image | jpg, png, webp, heic, avif, gif, tiff | width, height, format, EXIF date, camera, lens, ISO, aperture, shutter, focal length, GPS flag |
+| raw | cr2, cr3, nef, arw, dng, raf | width, height and EXIF when the decoder can read it |
+| video | mp4, mov, mkv, webm, avi, mts | duration, codec, frame size, fps, audio presence, sampled frame grid |
+| audio | mp3, flac, wav, m4a, ogg, opus | duration, title, artist, album, genre, year, track, BPM, bitrate, LUFS loudness, silences, waveform |
+| pdf | pdf | page count, title, author, extracted text per page |
+| document | docx, xlsx, csv, pptx, md, txt, json, html, xml | kind, size, and extracted text for `.docx` and text-like files |
+| archive, design, code, other | zip, psd, blend, py, anything else | kind, size (plus text preview for code) |
 
 Unknown extensions are still listed as `other`. The desk never refuses a file because of its extension.
 
 ## Install
 
-You need Node.js 20 or newer. FFmpeg ships inside the package, so trimming works on a clean Windows machine.
+You need Node.js 20 or newer. FFmpeg and FFprobe ship inside the package, so video and audio inspection, editing and timeline rendering work on a clean Windows machine.
 
 Claude Code:
 
 ```bash
-claude mcp add cullyard -- npx -y github:bryankwandou/cullyard "D:\Shoots\Bali"
+claude mcp add cullyard -- npx -y github:VBryanKwandou/cullyard "D:\Shoots\Bali"
 ```
 
 Antigravity, Cursor, Claude Desktop or any client that reads an `mcpServers` block:
@@ -37,7 +37,7 @@ Antigravity, Cursor, Claude Desktop or any client that reads an `mcpServers` blo
   "mcpServers": {
     "cullyard": {
       "command": "npx",
-      "args": ["-y", "github:bryankwandou/cullyard", "D:\\Shoots\\Bali"]
+      "args": ["-y", "github:VBryanKwandou/cullyard", "D:\\Shoots\\Bali"]
     }
   }
 }
@@ -47,45 +47,77 @@ Replace the folder with your own. The desk opens on `127.0.0.1:4870` (set `CULLY
 
 To seal runs on devnet, set `CULLYARD_KEYPAIR` to the path of a devnet keypair JSON file. Without it, sorting and editing work the same and `seal_run` returns a clear error.
 
-## Tools
+## Tools (30)
+
+### Read (4)
 
 | Tool | What it does |
 | --- | --- |
-| `scan_workspace` | Lists every file with kind, size, pixel size, duration, tags or page count |
-| `describe_file` | Metadata for one file |
-| `list_lanes` | Current lanes and which file sits where |
-| `create_lane` | Adds a lane, such as "Hero shots" or "Client docs" |
-| `move_to_lane` | Moves a file into a lane folder, with an optional reason shown on the desk; never overwrites |
-| `assess_photos` | Measures focus, exposure and bursts for every photo, ranks them against each other |
-| `contact_sheet` | One numbered grid of up to 16 photos, returned as an image the agent can look at |
-| `preview_image` | One photo as an image (up to 1024 px), plus its measurements |
+| `scan_workspace` | Lists every file in the inbox with kind, size and metadata (EXIF, music tags, video specs, PDF info) |
+| `describe_file` | Full metadata for one file |
+| `read_document` | Extracts plain text from PDFs, Word (`.docx`) and text/code files so the agent can sort by content |
+| `list_kinds` | Lists the file kinds Cullyard recognises |
+
+### Look and hear (5)
+
+| Tool | What it does |
+| --- | --- |
+| `assess_photos` | Measures subject sharpness (4x4 tile peak on a normalised copy), exposure, clipping and bursts; ranks the set |
+| `contact_sheet` | Returns up to 16 photos as one numbered JPEG grid image with legend and paging |
+| `preview_image` | Returns one photo as an image (up to 1024 px) plus its measured quality |
+| `video_frames` | Samples up to 16 frames across a video range as a numbered grid with timestamps |
+| `analyze_audio` | Measures EBU R128 loudness (LUFS), true peak, loudness range, silent stretches, and returns a waveform image |
+
+### Sort (7)
+
+| Tool | What it does |
+| --- | --- |
+| `list_lanes` | Current lanes and file assignments |
+| `create_lane` | Adds a lane folder such as "Hero shots" or "Client docs" (rejects invalid and Windows reserved names) |
+| `move_to_lane` | Moves one file into a lane folder with an optional reason shown on the desk; never overwrites |
+| `group_files` | Groups files by kind, extension, date, artist, album, genre, camera, orientation, resolution, length or size |
+| `move_many` | Batch-moves up to 500 files, creating missing lanes on request; one failure does not stop the rest |
+| `rename_files` | Renames files in place from a pattern (`{name}`, `{n}`, `{date}`, `{time}`, `{year}`, `{month}`, `{artist}`, `{title}`, `{album}`, `{track}`, `{camera}`, `{kind}`) |
+| `undo` | Reverts the last moves or renames, newest first (up to 500 steps on the undo stack) |
+
+### Edit (11)
+
+| Tool | What it does |
+| --- | --- |
 | `resize_image` | Writes a resized WebP, JPG, PNG or AVIF copy |
-| `trim_media` | Cuts a time range from video or audio without re-encoding |
-| `log_digest` | SHA-256 of the sort log, computed locally |
-| `seal_run` | Writes that hash into a Solana devnet memo |
-| `verify_seal` | Recomputes the hash and checks it against the chain |
-| `list_kinds` | The file kinds Cullyard recognises |
+| `edit_image` | Batch-adjusts photos into `<name>-edit` copies: attention crop, rotate, flip, resize, brightness, contrast, saturation, hue, warmth, auto level, greyscale, sharpen, blur, text watermark, format |
+| `trim_media` | Lossless stream-copy trim of video or audio (fast; cuts on the nearest keyframe) |
+| `edit_video` | Frame-exact re-encode to `<name>-edit.mp4`: trim, speed (0.25-4x with pitch preserved), aspect reframe, rotate, downscale, mute/volume, fade in/out, burned caption |
+| `edit_audio` | Loudness normalisation (EBU R128 target LUFS), gain, fades and trim; copies video streams untouched when run on a video |
+| `convert_media` | Converts to MP4, MOV, WebM, looping GIF, MP3, WAV, FLAC or M4A (including extracting audio from video) |
+| `export_frame` | Saves one video frame as JPG or PNG for thumbnails and covers |
+| `render_timeline` | Joins clips (with in/out points), photos (slow push-in on blurred background fill) and title cards with transitions and a ducked music bed into one MP4; saves the recipe in `.cullyard/projects/` and reports live progress |
+| `merge_pdfs` | Merges two or more PDFs into one |
+| `edit_pdf` | Keeps a page range, rotates pages, adds page numbers and a diagonal watermark into `<name>-edit.pdf` |
+| `images_to_pdf` | Combines photos or scans into one PDF (A4 with margin or fit-to-image) |
 
-Rules the server enforces: paths outside the workspace are refused, moves never overwrite, edits always write a new file, and the original is never touched.
+### Prove (3)
 
-## How the agent sees photos
+| Tool | What it does |
+| --- | --- |
+| `log_digest` | Computes the SHA-256 and entry count of `.cullyard/log.jsonl` locally |
+| `seal_run` | Writes that hash into a Solana devnet Memo transaction |
+| `verify_seal` | Recomputes the hash at seal time and compares it with the memo on Solana devnet |
 
-Metadata alone cannot tell a sharp frame from a blurred one, so Cullyard gives the agent two kinds of evidence.
+Rules the server enforces: paths outside the workspace are refused, moves and renames never overwrite, edits always write a new file with its SHA-256 logged, and originals are never touched.
 
-**Pictures.** `contact_sheet` and `preview_image` return real images over MCP, so a vision model such as Claude looks at the photos instead of guessing from file names. The sheet numbers each frame, and the legend maps numbers back to files.
+## How the agent sees and hears media
 
-**Measurements.** `assess_photos` measures each photo and compares it with the rest of the set:
+Metadata alone cannot tell a sharp frame from a blurred one, spot a black video intro, or catch dead air at the start of a song.
 
-- Focus: variance of the Laplacian on a contrast-stretched greyscale copy, measured per tile on a 4×4 grid. The sharpest tile counts, so a sharp subject on a soft background still reads as sharp, and a dark frame is not mistaken for a soft one.
-- Exposure: mean brightness and the share of clipped shadows and highlights.
-- Bursts: a 64-bit difference hash plus a 3×3 colour print. Two frames are one burst only when both match, so the same framing at golden hour and at blue hour stays separate. The sharpest frame of each burst is kept; the others are flagged `duplicate`.
-- Flags: `soft` (under 40% of the set's median focus), `dark`, `bright`, `duplicate`. Rank puts clean frames first, sharpest first.
-
-The results are saved in `.cullyard/quality.json`, and the desk shows them on each card, so you see the same evidence the agent used. The numbers are signals, not verdicts: a shallow-focus portrait or a night shot can be a keeper with "bad" numbers, which is why the agent also looks at the picture.
+- **Photos.** `contact_sheet` and `preview_image` return real MCP image blocks so a vision model inspects pixels directly. `assess_photos` measures Laplacian variance per tile on a contrast-stretched greyscale copy (so a sharp subject on a soft background stays sharp and dark frames are not misclassified as soft), exposure clipping, and bursts matched by both 64-bit dHash and a 3x3 colour print. Results live in `.cullyard/quality.json` and show on every card in the desk.
+- **Video.** `video_frames` samples evenly spaced frames with timestamps into a single grid image so the agent spots black intros, shaky takes and trim points before editing or rendering, and checks the final cut afterwards.
+- **Audio.** `analyze_audio` runs EBU R128 loudness and silence detection and renders a waveform image so the agent can trim dead air and normalise quiet or clipped tracks.
+- **Documents.** `read_document` extracts text from PDFs, `.docx` and text/code files so contracts, invoices and notes are sorted by content rather than filename.
 
 ## A real run
 
-`scripts/demo-agent.mjs` drives the real server over stdio, the same way an agent does. It scans twelve sample files, creates a "Client docs" lane, measures the seven photos, looks at them on a contact sheet, sorts photos from what it measured (with a reason on every move), files the other four, resizes the top pick to 1200 px WebP, trims three seconds from a clip, seals the log on devnet and verifies the seal. The full output is in [docs/agent-transcript.txt](docs/agent-transcript.txt), and the recorded desk is in [web/media/walkthrough.mp4](web/media/walkthrough.mp4).
+`scripts/demo-agent.mjs` drives the real 0.3.0 server over stdio against 14 generated sample files: scans rich metadata, measures and previews the 7 photos (catching 1 soft, 1 dark, 1 burst duplicate), reads both PDFs and watermarks the contract `DRAFT`, groups songs by artist, renames them from tags, analyzes and normalizes `Night Ferry` to `-14 LUFS` with leading silence trimmed, inspects `drone-pass.mp4` frames (catching the 1.5 s black intro), edits the top pick to a 4:5 watermarked WebP, renders `Harbor highlight.mp4` on the timeline with a ducked music bed, verifies the rendered film with `video_frames`, moves and undoes `notes.md`, then seals and verifies the run on Solana devnet.
 
 ```bash
 npm install
@@ -93,17 +125,17 @@ node scripts/make-samples.mjs demo-workspace
 CULLYARD_KEYPAIR=path/to/devnet-keypair.json node scripts/demo-agent.mjs demo-workspace
 ```
 
-The seal from the recorded run is in [web/proof.json](web/proof.json) and can be opened on Solana Explorer.
+The sanitized output is in [docs/agent-transcript.txt](docs/agent-transcript.txt), the live desk walkthrough is in [web/media/walkthrough.mp4](web/media/walkthrough.mp4), and the seal proof is in [web/proof.json](web/proof.json).
 
 ## How the seal works
 
-Every move appends one JSON line to `.cullyard/log.jsonl` inside the workspace. `seal_run` hashes the log with SHA-256 and sends one transaction to the Memo program (`Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo`) with the text:
+Every move, rename, undo, assessment and edit appends one JSON line to `.cullyard/log.jsonl`. Edit entries include the SHA-256 of the produced file, so the seal covers delivered outputs as well as the sort. `seal_run` hashes the log and sends one transaction to the Memo program (`Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo`):
 
 ```
 cullyard:v1 log=<sha256> entries=<count>
 ```
 
-`verify_seal` fetches that transaction, hashes the log lines written before the seal, and compares the two. File names and file contents never go on-chain; only the hash does.
+`verify_seal` fetches that transaction, hashes the log lines written before the seal, and compares the two. File names and contents never go on-chain; only the hash does.
 
 ## Tests
 
@@ -111,28 +143,28 @@ cullyard:v1 log=<sha256> entries=<count>
 npm test
 ```
 
-Eighteen tests cover file kinds, scanning, lanes, path traversal, no-overwrite moves, resizing, video probing, the desk's upload and cross-origin guard, the seal digest, photo measurement (blur, a sharp subject on a soft background, dark frames, bursts, colour-separated framings), the contact sheet, and a full MCP stdio round trip that includes the image tools.
+Twenty-nine tests in `node:test` cover file kinds, scanning, lanes (including Windows reserved names), path traversal, no-overwrite moves, resizing, video probing, desk uploads, byte-range streaming, `nosniff` headers, undo, document reading, PDF merging/watermarking/image-to-PDF, grouping, batch moves, pattern renaming, photo measurement and contact sheets, video frames, audio analysis and loudness normalization, video editing, media conversion, timeline rendering with captions and ducked music, seal digesting, and a full 30-tool MCP stdio round trip.
 
 ## Layout
 
 ```
-bin/        command-line entry (MCP over stdio, plus the desk)
-src/        scan, lanes, edit, look (photo measurement), seal, MCP server, desk server
-desk/       the browser desk (plain HTML, CSS, JS; English and Indonesian)
-web/        landing page, screenshots, walkthrough video, proof.json
-scripts/    sample generator and the demo agent
+bin/        command-line entry (MCP over stdio, redirects library logs to stderr, starts desk)
+src/        scan, kinds, lanes, organize, look, media, docs, edit, ffmpeg, workspace, seal, server, desk-server
+desk/       browser desk (plain HTML, CSS, JS; English and Indonesian; viewer, undo, job progress)
+web/        landing page, build report, screenshots, walkthrough video, proof.json, downloadable files
+scripts/    sample generator and the 0.3.0 demo agent
 test/       node:test suites
-docs/       report and agent transcript
-pitch/      pitch deck
+docs/       build report, test output, sanitized agent transcript
+pitch/      pitch deck HTML and rendered PDF
 video/      marketing video
 ```
 
 ## What it does not do yet
 
-- The photo thresholds were tuned on generated test images, not yet on a real shoot. Treat flags as hints and check the contact sheet.
-- Image tools need an MCP client that shows image results to the model. Claude Code does; other clients were not tested.
-- There is no timeline editor. Trim and resize are single steps.
-- Seals use devnet only.
+- The photo thresholds were tuned on generated test images, not yet on a real shoot. Treat flags as hints and inspect the contact sheet.
+- Image tools require an MCP client that displays image results to the model. Claude Code does; Antigravity was not tested yet.
+- The timeline renderer is single-track with transitions and a ducked music bed; it does not have multi-track compositing, keyframe animation curves or colour LUTs.
+- Seals use Solana devnet only.
 
 ## License
 

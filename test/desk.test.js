@@ -40,6 +40,40 @@ test('desk: upload, no overwrite, move, state, log', async () => {
   });
 });
 
+test('desk: byte ranges for the player, undo, document text, jobs in state', async () => {
+  await withDesk(async ({ root, base }) => {
+    await fs.writeFile(path.join(root, 'clip.mp4'), '0123456789');
+    let res = await fetch(`${base}/api/file?path=clip.mp4`, { headers: { range: 'bytes=2-5' } });
+    assert.equal(res.status, 206);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res.headers.get('content-range'), 'bytes 2-5/10');
+    assert.equal(await res.text(), '2345');
+    res = await fetch(`${base}/api/file?path=clip.mp4`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(await res.text(), '0123456789');
+    res = await fetch(`${base}/api/file?path=clip.mp4`, { headers: { range: 'bytes=-3' } });
+    assert.equal(await res.text(), '789');
+    assert.equal((await fetch(`${base}/api/file?path=clip.mp4`, { headers: { range: 'bytes=50-' } })).status, 416);
+
+    assert.equal((await (await fetch(`${base}/api/state`)).json()).undo, 0);
+    await fetch(`${base}/api/move`, { method: 'POST', body: JSON.stringify({ file: 'clip.mp4', lane: 'Picks' }) });
+    let state = await (await fetch(`${base}/api/state`)).json();
+    assert.equal(state.undo, 1);
+    assert.deepEqual(state.jobs, []);
+    res = await fetch(`${base}/api/undo`, { method: 'POST' });
+    assert.equal(res.status, 200);
+    state = await (await fetch(`${base}/api/state`)).json();
+    assert.deepEqual(state.inbox.map((f) => f.name), ['clip.mp4']);
+    assert.equal(state.log[0].action, 'undo');
+    assert.equal((await fetch(`${base}/api/undo`, { method: 'POST' })).status, 400);
+
+    await fs.writeFile(path.join(root, 'brief.md'), '# Brief\nship it');
+    assert.equal((await (await fetch(`${base}/api/read?path=brief.md`)).json()).text, '# Brief\nship it');
+    assert.equal((await fetch(`${base}/api/read?path=../x.md`)).status, 403);
+  });
+});
+
 test('desk: refuses path traversal, hidden names and cross-origin writes', async () => {
   await withDesk(async ({ base }) => {
     assert.equal((await fetch(`${base}/api/file?path=../../etc/hosts`)).status, 403);

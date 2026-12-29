@@ -109,6 +109,7 @@ figcaption { font-size: 13px; color: var(--faint); margin-top: 10px; }
 .row { display: grid; grid-template-columns: 220px 1fr; gap: 20px; padding: 13px 20px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); transition: background-color .15s; }
 .row:hover { background: var(--surface); }
 .row.head { border-top: 0; background: var(--surface); font: 12px var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.row.group { background: var(--surface); font: 500 12px var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: .06em; grid-template-columns: 1fr; }
 .row code { color: var(--text); font-size: 14px; }
 
 .proof { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 6px 22px; }

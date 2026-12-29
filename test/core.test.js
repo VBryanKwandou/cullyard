@@ -54,6 +54,8 @@ test('lanes: default state, create custom lane, reject bad names', async () => {
   assert.ok(lanes.includes('Hero shots'));
   assert.throws(() => safeLaneName('../escape'));
   assert.throws(() => safeLaneName('   '));
+  assert.throws(() => safeLaneName('CON'));
+  assert.throws(() => safeLaneName('bad.'));
 });
 
 test('move: sorts a file into a lane, records it, never overwrites', async () => {

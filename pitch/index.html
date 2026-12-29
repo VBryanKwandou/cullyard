@@ -5,75 +5,74 @@
 <title>Cullyard pitch</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@450;550;650&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+  @page { size: 1920px 1080px; margin: 0; }
   :root { --bg: #0e1013; --surface: #15181d; --raised: #1c2027; --line: #252a32; --text: #e6e8eb; --muted: #8b929c; --faint: #5d646e; --accent: #f2b33d; --sans: "Inter Tight", "Segoe UI", sans-serif; --mono: "JetBrains Mono", Consolas, monospace; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #08090b; }
-  .slide { width: 1920px; height: 1080px; background: var(--bg); color: var(--text); font-family: var(--sans); position: relative; overflow: hidden; padding: 120px 140px; display: flex; flex-direction: column; page-break-after: always; }
-  .slide + .slide { margin-top: 0; }
+  .slide { width: 1920px; height: 1080px; background: var(--bg); color: var(--text); font-family: var(--sans); position: relative; overflow: hidden; padding: 120px 140px; display: flex; flex-direction: column; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
   .kicker { font: 500 22px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 36px; }
-  h1 { font-size: 132px; line-height: .98; letter-spacing: -.035em; font-weight: 650; margin: 0; max-width: 1400px; }
-  h2 { font-size: 84px; line-height: 1.02; letter-spacing: -.03em; font-weight: 650; margin: 0 0 48px; max-width: 1500px; }
-  p.lede { font-size: 38px; line-height: 1.4; color: var(--muted); max-width: 1300px; margin: 44px 0 0; }
+  h1 { font-size: 126px; line-height: .98; letter-spacing: -.035em; font-weight: 650; margin: 0; max-width: 1450px; }
+  h2 { font-size: 80px; line-height: 1.03; letter-spacing: -.03em; font-weight: 650; margin: 0 0 44px; max-width: 1520px; }
+  p.lede { font-size: 36px; line-height: 1.4; color: var(--muted); max-width: 1320px; margin: 40px 0 0; }
   .foot { position: absolute; left: 140px; right: 140px; bottom: 64px; display: flex; justify-content: space-between; font: 400 20px var(--mono); color: var(--faint); }
   .mark { display: inline-flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 650; }
   .mark svg { width: 56px; height: 56px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: auto; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: auto; margin-bottom: 40px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 44px; }
   .card .n { font: 500 22px var(--mono); color: var(--accent); }
-  .card h3 { font-size: 40px; letter-spacing: -.015em; margin: 18px 0 14px; font-weight: 600; }
-  .card p { font-size: 28px; line-height: 1.45; color: var(--muted); margin: 0; }
-  ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 26px; }
-  ul.plain li { font-size: 34px; line-height: 1.4; padding-left: 40px; position: relative; color: var(--text); }
-  ul.plain li::before { content: ""; position: absolute; left: 0; top: 22px; width: 18px; height: 2px; background: var(--accent); }
+  .card h3 { font-size: 38px; letter-spacing: -.015em; margin: 18px 0 14px; font-weight: 600; }
+  .card p { font-size: 27px; line-height: 1.45; color: var(--muted); margin: 0; }
+  ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 24px; }
+  ul.plain li { font-size: 32px; line-height: 1.38; padding-left: 38px; position: relative; color: var(--text); }
+  ul.plain li::before { content: ""; position: absolute; left: 0; top: 20px; width: 18px; height: 2px; background: var(--accent); }
   ul.plain li span { color: var(--muted); }
   .shot { border: 1px solid var(--line); border-radius: 16px; width: 100%; display: block; }
   .mono { font-family: var(--mono); }
-  table { border-collapse: collapse; width: 100%; font-size: 28px; }
-  th, td { text-align: left; padding: 22px 20px; border-bottom: 1px solid var(--line); }
+  table { border-collapse: collapse; width: 100%; font-size: 26px; }
+  th, td { text-align: left; padding: 20px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font: 500 20px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
   td.y { color: var(--accent); } td.n2 { color: var(--faint); }
-  .big { font: 600 120px var(--sans); letter-spacing: -.04em; color: var(--text); font-variant-numeric: tabular-nums; }
+  .big { font: 600 112px var(--sans); letter-spacing: -.04em; color: var(--text); font-variant-numeric: tabular-nums; }
   .stat { border-top: 1px solid var(--line); padding-top: 28px; }
-  .stat p { font-size: 28px; color: var(--muted); margin: 8px 0 0; }
-  .memo { font: 400 26px/1.6 var(--mono); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 36px 40px; word-break: break-all; }
+  .stat p { font-size: 27px; color: var(--muted); margin: 8px 0 0; }
+  .memo { font: 400 25px/1.6 var(--mono); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 36px 40px; word-break: break-all; margin-bottom: 40px; }
   .memo b { color: var(--accent); font-weight: 500; }
-  .bars { position: absolute; right: 140px; top: 120px; display: flex; gap: 26px; align-items: flex-start; }
-  .bars i { display: block; width: 80px; border-radius: 16px; }
 </style>
 </head>
 <body>
 
 <section class="slide">
   <div class="mark"><svg viewBox="0 0 32 32"><rect x="5" y="6" width="5" height="20" rx="2" fill="#f2b33d"/><rect x="13.5" y="6" width="5" height="14" rx="2" fill="#e6e8eb"/><rect x="22" y="6" width="5" height="8" rx="2" fill="#8b929c"/></svg>Cullyard</div>
-  <div style="margin-top:auto">
-    <h1>Tell your agent how to sort. Watch the folders move.</h1>
-    <p class="lede">A local MCP server and desk that lets Claude Code or Antigravity sort and edit photos, video, music and documents, with each run sealed on Solana devnet.</p>
+  <div style="margin-top:auto; margin-bottom:50px">
+    <h1>Tell your agent how to sort and edit. Watch the folders move.</h1>
+    <p class="lede">A local MCP server and browser desk that lets Claude Code or Antigravity inspect, sort, edit and render photos, video, music and PDFs — with each run sealed on Solana devnet.</p>
   </div>
-  <div class="foot"><span>github.com/bryankwandou/cullyard</span><span>01</span></div>
+  <div class="foot"><span>github.com/VBryanKwandou/cullyard</span><span>01</span></div>
 </section>
 
 <section class="slide">
   <p class="kicker">The problem</p>
-  <h2>Every shoot ends in a folder of hundreds of files and no order.</h2>
+  <h2>Every shoot ends in a folder of mixed files and no order.</h2>
   <div class="grid3">
-    <div class="card"><div class="n">Photographers</div><h3>Culling takes hours</h3><p>Picking keepers from a wedding or a product shoot is slow, repetitive work done one frame at a time.</p></div>
-    <div class="card"><div class="n">Editors</div><h3>Footage piles up</h3><p>Clips, music beds and client PDFs land in one Downloads folder. Finding the right take means opening each one.</p></div>
-    <div class="card"><div class="n">AI agents</div><h3>They can't see the work</h3><p>An agent can move files with shell commands, but you can't watch it, undo it, or show the client what happened.</p></div>
+    <div class="card"><div class="n">Photographers</div><h3>Culling takes hours</h3><p>Picking sharp frames from bursts and matching exposures across hundreds of shots is slow, repetitive work.</p></div>
+    <div class="card"><div class="n">Editors</div><h3>Footage and audio pile up</h3><p>Clips, music beds, contracts and invoices land in one folder. Checking intros, loudness and PDFs means opening each app.</p></div>
+    <div class="card"><div class="n">AI agents</div><h3>They can't see the work</h3><p>Shell commands move files blindly. You can't watch progress, preview outputs, undo mistakes, or prove what happened.</p></div>
   </div>
   <div class="foot"><span>Cullyard</span><span>02</span></div>
 </section>
 
 <section class="slide">
   <p class="kicker">The product</p>
-  <div class="grid2" style="grid-template-columns: 1.55fr 1fr; gap: 64px; margin-top: 8px">
-    <img class="shot" src="../web/img/04-desk-sealed.jpg" alt="">
+  <div class="grid2" style="grid-template-columns: 1.55fr 1fr; gap: 60px; margin-top: 8px">
+    <img class="shot" src="../web/img/04-desk-sealed.jpg" alt="Cullyard desk after 0.3.0 run">
     <ul class="plain" style="padding-top: 10px">
-      <li>Drop files onto a desk in the browser <span>at 127.0.0.1</span></li>
-      <li>Your agent reads them over MCP <span>and sorts into lanes</span></li>
-      <li>Cards move live as each tool runs</li>
-      <li>Disagree? Drag it back <span>or press 1 to 9</span></li>
-      <li>Trim and resize write copies <span>and never touch the original</span></li>
+      <li>Drop files onto a local desk <span>at 127.0.0.1</span></li>
+      <li>Agent inspects media over MCP <span>and sorts into lanes</span></li>
+      <li>Live job progress bars <span>for edits and film renders</span></li>
+      <li>Preview any file inline <span>or undo with Ctrl+Z</span></li>
+      <li>Every edit writes a hashed copy <span>and keeps originals safe</span></li>
     </ul>
   </div>
   <div class="foot"><span>Cullyard</span><span>03</span></div>
@@ -81,65 +80,65 @@
 
 <section class="slide">
   <p class="kicker">How it works</p>
-  <h2>14 MCP tools. One folder. No upload.</h2>
+  <h2>30 MCP tools. One folder. No upload.</h2>
   <table>
-    <tr><th>Step</th><th>Tool</th><th>What happens</th></tr>
-    <tr><td>Read</td><td class="mono">scan_workspace · describe_file</td><td>Kind, size, pixel size, duration, codec, artist, page count</td></tr>
-    <tr><td>Look</td><td class="mono">contact_sheet · preview_image · assess_photos</td><td>Sees the photos; measures focus, exposure, bursts</td></tr>
-    <tr><td>Sort</td><td class="mono">create_lane · move_to_lane</td><td>Lane folders, a reason per move, never overwrites</td></tr>
-    <tr><td>Edit</td><td class="mono">resize_image · trim_media</td><td>Resized copies; cuts without re-encoding</td></tr>
-    <tr><td>Prove</td><td class="mono">log_digest · seal_run · verify_seal</td><td>Log hash in a devnet memo, checked back</td></tr>
+    <tr><th style="width:200px">Group</th><th style="width:650px">Tools</th><th>What happens</th></tr>
+    <tr><td>Read (4)</td><td class="mono">scan_workspace · describe_file · read_document · list_kinds</td><td>EXIF, music tags, video specs, PDF and Word text</td></tr>
+    <tr><td>Look &amp; hear (5)</td><td class="mono">assess_photos · contact_sheet · preview_image · video_frames · analyze_audio</td><td>Sees photos &amp; video grids; measures LUFS &amp; silences</td></tr>
+    <tr><td>Sort (7)</td><td class="mono">list_lanes · create_lane · move_to_lane · group_files · move_many · rename_files · undo</td><td>Batch sorting, tag renaming, 500-step undo stack</td></tr>
+    <tr><td>Edit (11)</td><td class="mono">resize_image · edit_image · trim_media · edit_video · edit_audio · convert_media · export_frame · render_timeline · merge_pdfs · edit_pdf · images_to_pdf</td><td>Hashed copies, loudness normalization, PDF watermarks, timeline films</td></tr>
+    <tr><td>Prove (3)</td><td class="mono">log_digest · seal_run · verify_seal</td><td>SHA-256 of moves &amp; edit outputs sealed on devnet</td></tr>
   </table>
   <div class="foot"><span>Cullyard</span><span>04</span></div>
 </section>
 
 <section class="slide">
   <p class="kicker">Why a chain at all</p>
-  <h2>A receipt that the sort happened, and when.</h2>
-  <p class="lede" style="margin-top:0; max-width:1500px">A photographer hands over selects. A studio hands over a cut. The client can check that the log of moves was not edited later. Only a hash goes on-chain, never file names or files.</p>
+  <h2>A receipt covering both the sort and the edited outputs.</h2>
+  <p class="lede" style="margin-top:0; max-width:1500px">Every move, rename, undo, photo check and edit output SHA-256 appends to a local log. Sealing writes the log digest into a Solana devnet memo. Files and names never leave your machine.</p>
   <div class="memo" style="margin-top:auto">
-    <div style="color:var(--faint)">devnet memo from the recorded run</div>
-    <b>cullyard:v1</b> log=1f3b7978f414a367fa9de4f5d709b107afac58d07b6768bb70e0c32d7fc5434c entries=12<br>
-    <span style="color:var(--faint)">tx</span> 2mU9BU34xv2kxLfku9eVrT8R3bCEWgBag7Hm8cwuYvbJeMPZzDte4QG1t5fj5Qc5oGcqpx9nexFmNNk4SSK88m6p · <b>match</b>
+    <div style="color:var(--faint)">devnet memo from the recorded 0.3.0 run</div>
+    <b>cullyard:v1</b> log=482a6dea3d17e84b1294e712e88660e44d5a6c75c7b29f0f3f96a01d03c5d2ee entries=22<br>
+    <span style="color:var(--faint)">tx</span> 22zERsoycyf5xjjiLEG5rCvTsjXogyzkEMWXJfSpWwpe9hyg22gmTgXkinyGQeorjTWQ3pXkXZvA4aoYeva5ATLC · slot 538465554 · <b>match</b>
   </div>
   <div class="foot"><span>Cullyard</span><span>05</span></div>
 </section>
 
 <section class="slide">
   <p class="kicker">Proof it runs</p>
-  <h2>A real agent run, recorded end to end.</h2>
+  <h2>A real 0.3.0 agent run, recorded end to end.</h2>
   <div class="grid3" style="grid-template-columns: repeat(4, 1fr)">
-    <div class="stat"><div class="big">11</div><p>files sorted into 4 lanes, each with a reason</p></div>
+    <div class="stat"><div class="big">13</div><p>of 14 files sorted across 5 lanes; notes.md moved then undone</p></div>
+    <div class="stat"><div class="big">4</div><p>real edits hashed: PDF, MP3, WebP, 9.54 s MP4</p></div>
     <div class="stat"><div class="big">3/3</div><p>planted photo defects caught by measurement</p></div>
-    <div class="stat"><div class="big">3 s</div><p>clip trimmed without re-encoding</p></div>
-    <div class="stat"><div class="big">18/18</div><p>automated tests passing</p></div>
+    <div class="stat"><div class="big">29/29</div><p>automated tests passing with node:test</p></div>
   </div>
   <div class="foot"><span>scripts/demo-agent.mjs drives the real stdio server</span><span>06</span></div>
 </section>
 
 <section class="slide">
   <p class="kicker">Where it sits</p>
-  <h2>File tools exist. A desk you can watch your agent use does not.</h2>
+  <h2>File tools exist. A live editing desk for AI agents does not.</h2>
   <table>
     <tr><th></th><th>Lightroom / Photo Mechanic</th><th>Filesystem MCP</th><th>Cullyard</th></tr>
     <tr><td>Any file type</td><td class="n2">Photos only</td><td class="y">Yes</td><td class="y">Yes</td></tr>
     <tr><td>Driven by your AI agent</td><td class="n2">No</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-    <tr><td>Live visual desk</td><td class="y">Yes</td><td class="n2">No</td><td class="y">Yes</td></tr>
-    <tr><td>Trim and resize copies</td><td class="y">Photos</td><td class="n2">No</td><td class="y">Yes</td></tr>
-    <tr><td>Verifiable run log</td><td class="n2">No</td><td class="n2">No</td><td class="y">Devnet memo</td></tr>
+    <tr><td>Live visual desk &amp; viewer</td><td class="y">Yes</td><td class="n2">No</td><td class="y">Yes</td></tr>
+    <tr><td>Photo, video, audio, PDF &amp; timeline edits</td><td class="n2">Photos</td><td class="n2">No</td><td class="y">Yes</td></tr>
+    <tr><td>Undo &amp; verifiable run log</td><td class="n2">No chain</td><td class="n2">No</td><td class="y">500 undo · devnet</td></tr>
   </table>
   <div class="foot"><span>Cullyard</span><span>07</span></div>
 </section>
 
 <section class="slide">
   <p class="kicker">Next</p>
-  <h2>From a desk to the hand-off.</h2>
+  <h2>From a local desk to the client hand-off.</h2>
   <div class="grid3">
-    <div class="card"><div class="n">Now</div><h3>Open source MVP</h3><p>Fourteen tools, the desk, photo checks, English and Indonesian, devnet seals, Windows first.</p></div>
-    <div class="card"><div class="n">Next</div><h3>Client hand-off page</h3><p>A shareable page that shows the picks and checks the seal, so the client verifies without a wallet.</p></div>
-    <div class="card"><div class="n">Later</div><h3>Studio plan</h3><p>Shared lanes for a team, mainnet seals on request, and paid hosting for hand-off pages.</p></div>
+    <div class="card"><div class="n">Now · 0.3.0</div><h3>Full local MVP</h3><p>30 tools, live viewer &amp; job progress, 500-step undo, timeline renderer, English &amp; Indonesian, devnet seals.</p></div>
+    <div class="card"><div class="n">Next</div><h3>Real-shoot calibration</h3><p>Tune photo thresholds on real camera shoots, verify Antigravity image rendering, and add client hand-off pages.</p></div>
+    <div class="card"><div class="n">Later</div><h3>Studio workflow</h3><p>Shared team lanes, multi-track compositing, LUT presets and optional mainnet seals when workflows demand it.</p></div>
   </div>
-  <div class="foot"><span>github.com/bryankwandou/cullyard</span><span>08</span></div>
+  <div class="foot"><span>github.com/VBryanKwandou/cullyard</span><span>08</span></div>
 </section>
 
 </body>

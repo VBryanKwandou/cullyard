@@ -9,6 +9,13 @@ export const STRINGS = {
     uploaded: 'Added', failed: 'Failed',
     action_assess: 'measured', photos: 'photos', rank: 'rank',
     flag_soft: 'soft', flag_dark: 'dark', flag_bright: 'bright', flag_duplicate: 'duplicate', flag_best: 'best of burst',
+    undo: 'Undo', undone: 'Put back', keyOpen: 'open', keyUndo: 'undo', close: 'Close',
+    noText: 'No text in this file.', noPreview: 'No preview for this kind of file. The agent can still read its details.',
+    action_undo: 'put back', backTo: 'to', action_rename: 'renamed',
+    job_running: 'working', job_done: 'made',
+    tool_resize_image: 'resized', tool_edit_image: 'edited photo', tool_trim_media: 'trimmed', tool_edit_video: 'edited video',
+    tool_edit_audio: 'fixed audio', tool_convert_media: 'converted', tool_export_frame: 'saved a frame of', tool_render_timeline: 'rendered a film from',
+    tool_merge_pdfs: 'merged', tool_edit_pdf: 'edited PDF', tool_images_to_pdf: 'made a PDF from',
   },
   id: {
     inbox: 'Kotak masuk', drop: 'Taruh file di sini, atau di mana saja di desk', dropHint: 'Foto, video, musik, dokumen, PDF. Apa saja.',
@@ -19,6 +26,13 @@ export const STRINGS = {
     uploaded: 'Ditambahkan', failed: 'Gagal',
     action_assess: 'mengukur', photos: 'foto', rank: 'peringkat',
     flag_soft: 'kurang tajam', flag_dark: 'gelap', flag_bright: 'terlalu terang', flag_duplicate: 'duplikat', flag_best: 'terbaik di burst',
+    undo: 'Urungkan', undone: 'Dikembalikan', keyOpen: 'buka', keyUndo: 'urungkan', close: 'Tutup',
+    noText: 'File ini tidak berisi teks.', noPreview: 'Jenis file ini belum bisa dipratinjau. Agent tetap bisa membaca detailnya.',
+    action_undo: 'mengembalikan', backTo: 'ke', action_rename: 'mengganti nama',
+    job_running: 'sedang dikerjakan', job_done: 'menghasilkan',
+    tool_resize_image: 'mengubah ukuran', tool_edit_image: 'mengedit foto', tool_trim_media: 'memotong', tool_edit_video: 'mengedit video',
+    tool_edit_audio: 'memperbaiki audio', tool_convert_media: 'mengonversi', tool_export_frame: 'menyimpan frame dari', tool_render_timeline: 'merender film dari',
+    tool_merge_pdfs: 'menggabungkan', tool_edit_pdf: 'mengedit PDF', tool_images_to_pdf: 'membuat PDF dari',
   },
 };
 

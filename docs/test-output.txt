@@ -1,21 +1,37 @@
-﻿✔ kinds: maps known extensions and falls back to other (14.8414ms)
-✔ scan: describes images and keeps unknown files (6224.7999ms)
-✔ scan: a corrupt file is still listed, with a metaError (10721.0271ms)
-✔ lanes: default state, create custom lane, reject bad names (44.4959ms)
-✔ move: sorts a file into a lane, records it, never overwrites (91.2433ms)
-✔ move: refuses unknown lanes and paths outside the workspace (13.0162ms)
-✔ edit: resize writes a new webp and keeps the original untouched (1600.5188ms)
-✔ scan: video files report duration, codec and frame size (27318.0963ms)
-✔ desk: serves the UI (4799.3576ms)
-✔ desk: upload, no overwrite, move, state, log (10849.2981ms)
-✔ desk: refuses path traversal, hidden names and cross-origin writes (1847.5964ms)
-✔ seal: digest matches a plain sha256 of the log and the memo format is stable (3186.3877ms)
-✔ look: blur lowers measured sharpness, a dark frame reads dark (11447.4941ms)
-✔ look: a sharp subject on a blurred background still measures sharp (4741.1235ms)
-✔ look: assess flags soft and dark frames, groups a burst and keeps its sharpest frame (14724.0586ms)
-✔ look: same framing in different light is not a burst (5055.6607ms)
-✔ look: contact sheet numbers each frame and caps at 16 (5764.9416ms)
-✔ mcp: stdio server lists tools and sorts a file end to end (41843.1193ms)
-ℹ tests 18
-ℹ pass 18
+✔ kinds: maps known extensions and falls back to other (6.1577ms)
+✔ scan: describes images and keeps unknown files (633.7777ms)
+✔ scan: a corrupt file is still listed, with a metaError (790.853ms)
+✔ lanes: default state, create custom lane, reject bad names (8.1284ms)
+✔ move: sorts a file into a lane, records it, never overwrites (104.9008ms)
+✔ move: refuses unknown lanes and paths outside the workspace (28.2934ms)
+✔ edit: resize writes a new webp and keeps the original untouched (58.4326ms)
+✔ scan: video files report duration, codec and frame size (613.3355ms)
+✔ desk: serves the UI (254.3555ms)
+✔ desk: upload, no overwrite, move, state, log (497.2993ms)
+✔ desk: byte ranges for the player, undo, document text, jobs in state (406.3193ms)
+✔ desk: refuses path traversal, hidden names and cross-origin writes (57.4396ms)
+✔ seal: digest matches a plain sha256 of the log and the memo format is stable (45.9786ms)
+✔ read_document: text from PDF pages, text files and html (2100.4022ms)
+✔ pdf: page ranges, merge, keep pages with numbers and watermark, photos to pdf (467.9905ms)
+✔ organize: group songs by artist, move many, rename from tags, undo all of it (1801.835ms)
+✔ organize: pattern tokens with numbering and dates (3.1319ms)
+✔ look: blur lowers measured sharpness, a dark frame reads dark (851.5837ms)
+✔ look: a sharp subject on a blurred background still measures sharp (487.9062ms)
+✔ look: assess flags soft and dark frames, groups a burst and keeps its sharpest frame (1293.5269ms)
+✔ look: same framing in different light is not a burst (706.7086ms)
+✔ look: contact sheet numbers each frame and caps at 16 (749.8561ms)
+✔ mcp: stdio server lists tools and sorts a file end to end (4396.4585ms)
+✔ video_frames: samples frames with timestamps into one grid image (3631.2663ms)
+✔ analyze_audio: loudness, peak and the silent tail of a clip (2181.2619ms)
+✔ edit_video: reframes to 9:16, speeds up, burns a caption, keeps the source (1023.9346ms)
+✔ edit_audio: normalises a quiet track close to the target loudness (2295.1527ms)
+✔ convert_media and export_frame: gif, mp3 and a still (1135.579ms)
+✔ render_timeline: clip, photo and title joined with crossfades and a ducked music bed (3973.0974ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
 ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15201.1766

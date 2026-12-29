@@ -5,8 +5,10 @@ import { promises as fs, createReadStream } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scanFolder } from './scan.js';
-import { loadState, createLane, moveToLane, appendLog } from './lanes.js';
+import { loadState, createLane, moveToLane, appendLog, undoLast, undoCount } from './lanes.js';
 import { loadQuality } from './look.js';
+import { loadJobs } from './workspace.js';
+import { readDocument } from './docs.js';
 
 const DESK_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'desk');
 const STATIC = { '/': 'index.html', '/desk.css': 'desk.css', '/desk.js': 'desk.js', '/i18n.js': 'i18n.js' };
@@ -27,7 +29,29 @@ export async function deskState(root) {
   }
   const log = await fs.readFile(path.join(root, '.cullyard', 'log.jsonl'), 'utf8').catch(() => '');
   const recent = log.split('\n').filter(Boolean).slice(-40).map((l) => JSON.parse(l)).reverse();
-  return { workspace: root, laneOrder: state.lanes, inbox, lanes, log: recent, quality: await loadQuality(root) };
+  return {
+    workspace: root, laneOrder: state.lanes, inbox, lanes, log: recent,
+    quality: await loadQuality(root), jobs: await loadJobs(root), undo: await undoCount(root),
+  };
+}
+
+// Serves a file with byte ranges, so the desk's video player can seek.
+async function sendFile(req, res, abs) {
+  const st = await fs.stat(abs);
+  const type = TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream';
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? Number(m[1]) : Math.max(0, st.size - Number(m[2]));
+    let end = m[1] && m[2] ? Math.min(Number(m[2]), st.size - 1) : st.size - 1;
+    if (start >= st.size || start > end) {
+      res.writeHead(416, { 'content-range': `bytes */${st.size}` });
+      return res.end();
+    }
+    res.writeHead(206, { 'content-type': type, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${st.size}`, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' });
+    return createReadStream(abs, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' });
+  createReadStream(abs).pipe(res);
 }
 
 function inside(root, rel) {
@@ -73,10 +97,14 @@ export function createDesk({ root }) {
       }
       if (req.method === 'GET' && url.pathname === '/api/state') return send(200, await deskState(root));
       if (req.method === 'GET' && url.pathname === '/api/file') {
-        const abs = inside(root, url.searchParams.get('path') ?? '');
-        const st = await fs.stat(abs);
-        res.writeHead(200, { 'content-type': TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream', 'content-length': st.size });
-        return createReadStream(abs).pipe(res);
+        return sendFile(req, res, inside(root, url.searchParams.get('path') ?? ''));
+      }
+      if (req.method === 'GET' && url.pathname === '/api/read') {
+        const doc = await readDocument(inside(root, url.searchParams.get('path') ?? ''), { maxChars: 40000 });
+        return send(200, doc);
+      }
+      if (req.method === 'POST' && url.pathname === '/api/undo') {
+        return send(200, await undoLast(root, 1));
       }
       if (req.method === 'POST' && url.pathname === '/api/upload') {
         const raw = path.basename(url.searchParams.get('name') ?? '');

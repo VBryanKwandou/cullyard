@@ -30,10 +30,17 @@ function toast(msg) {
   toast.timer = setTimeout(() => box.classList.remove('show'), 2600);
 }
 
+const VIDEO = new Set(['mp4', 'webm', 'mov', 'm4v']);
+const AUDIO = new Set(['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus']);
+const READABLE = new Set(['docx', 'txt', 'md', 'csv', 'json', 'xml', 'html', 'rtf']);
+const fileUrl = (rel) => `/api/file?path=${encodeURIComponent(rel)}`;
+
 function card(file, rel) {
   const thumb = el('div', { class: 'thumb' });
   if (IMAGE.has(file.ext)) {
-    thumb.append(el('img', { src: `/api/file?path=${encodeURIComponent(rel)}`, alt: '', loading: 'lazy', decoding: 'async' }));
+    thumb.append(el('img', { src: fileUrl(rel), alt: '', loading: 'lazy', decoding: 'async' }));
+  } else if (VIDEO.has(file.ext)) {
+    thumb.append(el('video', { src: `${fileUrl(rel)}#t=0.5`, preload: 'metadata', muted: '', playsinline: '', tabindex: '-1' }));
   } else {
     thumb.textContent = file.ext || file.kind.slice(0, 3);
   }
@@ -44,6 +51,8 @@ function card(file, rel) {
   li.addEventListener('dragend', () => li.classList.remove('dragging'));
   li.addEventListener('focus', () => select(rel));
   li.addEventListener('click', () => select(rel));
+  li.addEventListener('dblclick', () => openViewer(file, rel));
+  li.addEventListener('keydown', (e) => { if (e.key === 'Enter') openViewer(file, rel); });
   if (rel === selected) li.classList.add('sel');
   return li;
 }
@@ -54,6 +63,43 @@ function qualityLine(q) {
   const tags = q.flags.map((f) => el('span', { class: `q q-${f}` }, t(`flag_${f}`)));
   if (q.similarGroup && !q.flags.includes('duplicate')) tags.push(el('span', { class: 'q q-best' }, t('flag_best')));
   return el('div', { class: 'quality' }, el('span', { class: 'q-rank' }, `${t('rank')} ${q.rank} · ${Math.round(q.relativeSharpness * 100)}%`), ...tags);
+}
+
+// The person can open anything the agent is working on: play a clip or a song,
+// read a PDF or a Word file, see a photo full size.
+async function openViewer(file, rel) {
+  const box = $('#viewer-body');
+  $('#viewer-name').textContent = file.name;
+  $('#viewer-sub').textContent = `${file.kind} · ${fmtBytes(file.bytes)}`;
+  box.replaceChildren();
+  if (IMAGE.has(file.ext)) box.append(el('img', { src: fileUrl(rel), alt: file.name }));
+  else if (VIDEO.has(file.ext)) box.append(el('video', { src: fileUrl(rel), controls: '', autoplay: '', playsinline: '' }));
+  else if (AUDIO.has(file.ext)) box.append(el('audio', { src: fileUrl(rel), controls: '', autoplay: '' }));
+  else if (file.ext === 'pdf') box.append(el('iframe', { src: fileUrl(rel), title: file.name }));
+  else if (READABLE.has(file.ext) || file.kind === 'code') {
+    const pre = el('pre', {}, '…');
+    box.append(pre);
+    const res = await fetch(`/api/read?path=${encodeURIComponent(rel)}`);
+    const doc = await res.json().catch(() => ({}));
+    pre.textContent = res.ok ? doc.text || t('noText') : `${t('failed')}: ${doc.error ?? res.status}`;
+  } else box.append(el('p', { class: 'no-preview' }, t('noPreview')));
+  $('#viewer').showModal();
+}
+
+$('#viewer-close').addEventListener('click', () => $('#viewer').close());
+$('#viewer').addEventListener('close', () => $('#viewer-body').replaceChildren());
+
+async function undo() {
+  const res = await api('/api/undo', {});
+  if (res) { toast(`${t('undone')}: ${res.undone[0].from}`); refresh(true); }
+}
+$('#undo').addEventListener('click', undo);
+
+function jobItem(job) {
+  const pct = Math.round(job.progress * 100);
+  const bar = el('div', { class: 'bar-track', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, el('i', { style: `width:${pct}%` }));
+  const what = job.status === 'done' ? `${t('job_done')} ${job.output ?? ''}` : job.status === 'failed' ? `${t('failed')}: ${job.error ?? ''}` : `${job.stage || t('job_running')} · ${pct}%`;
+  return el('li', { class: `job job-${job.status}` }, el('div', { class: 'job-head' }, el('b', {}, t(`tool_${job.tool}`)), el('span', {}, job.label)), bar, el('small', {}, what));
 }
 
 function select(rel) {
@@ -130,11 +176,19 @@ function feedItem(entry) {
   }
   if (entry.action === 'move') return el('li', {}, time, `${t('action_move')} `, el('b', {}, entry.file), ` ${t('to')} `, el('em', {}, entry.lane), entry.reason ? el('q', {}, entry.reason) : null);
   if (entry.action === 'assess') return el('li', {}, time, `${t('action_assess')} `, el('b', {}, `${entry.count} ${t('photos')}`));
+  if (entry.action === 'edit') {
+    return el('li', { class: 'made' }, time, el('em', {}, t(`tool_${entry.tool}`)), ' ', el('b', {}, entry.file), ` → ${entry.output}`, el('code', { title: entry.sha256 }, `sha256 ${entry.sha256.slice(0, 12)}…`));
+  }
+  if (entry.action === 'undo') return el('li', {}, time, `${t('action_undo')} `, el('b', {}, entry.file), ` ${t('backTo')} `, el('em', {}, entry.to.includes('/') || entry.to.includes('\\') ? entry.to.split(/[\\/]/)[0] : t('inbox')));
+  if (entry.action === 'rename') return el('li', {}, time, `${t('action_rename')} `, el('b', {}, entry.file), ` → `, el('b', {}, entry.to));
   return el('li', {}, time, `${t(`action_${entry.action}`)} `, el('b', {}, entry.file ?? ''));
 }
 
 function render(force) {
   if (!state) return;
+  // Jobs update every poll while a render runs; they do not need the full redraw.
+  $('#jobs').replaceChildren(...(state.jobs ?? []).filter((j) => j.status === 'running' || Date.now() - Date.parse(j.started) < 10 * 60_000).slice(0, 3).map(jobItem));
+  $('#undo').disabled = !state.undo;
   const sig = JSON.stringify([state.laneOrder, state.inbox, state.lanes, state.log[0], state.quality, lang]);
   if (!force && sig === lastSig) return;
   lastSig = sig;
@@ -193,6 +247,7 @@ window.addEventListener('drop', (e) => {
 $('#picker').addEventListener('change', (e) => upload(e.target.files));
 
 window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input') && !$('#viewer').open) { e.preventDefault(); undo(); return; }
   if (!selected || e.target.closest('input') || !/^[1-9]$/.test(e.key) || !state) return;
   const lane = state.laneOrder[Number(e.key) - 1];
   if (lane) move(selected, lane);

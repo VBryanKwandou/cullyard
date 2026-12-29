@@ -1,4 +1,4 @@
-// Creates a small mixed media folder for demos: photos, a video, a song, a PDF, docs.
+// Creates a small mixed media folder for demos: photos, a video, two songs, PDFs, docs.
 // Usage: node scripts/make-samples.mjs <folder>
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -34,16 +34,26 @@ for (const [name, a, b, label, seed, sigma, gain] of shots) {
 }
 
 const run = (args) => { const r = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', ...args]); if (r.status) throw new Error(String(r.stderr)); };
-run(['-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30:duration=8', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=8', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', path.join(dir, 'drone-pass.mp4')]);
-run(['-f', 'lavfi', '-i', 'sine=frequency=220:duration=12', '-metadata', 'title=Night Ferry', '-metadata', 'artist=Studio Demo', '-c:a', 'libmp3lame', '-b:a', '160k', path.join(dir, 'night-ferry.mp3')]);
+// The clip opens on 1.5 s of black, a common camera start the agent should cut.
+run(['-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=30:d=1.5', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30:duration=6.5', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=8',
+  '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0[v]', '-map', '[v]', '-map', '2:a', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', '8', path.join(dir, 'drone-pass.mp4')]);
+// Songs: a quiet chord with dead air at the start, and a louder one by another artist.
+const chord = (freqs, secs, gainDb, lead) => ['-filter_complex', `${freqs.map((f, i) => `sine=frequency=${f}:duration=${secs}[s${i}]`).join(';')};${freqs.map((_, i) => `[s${i}]`).join('')}amix=inputs=${freqs.length},volume=${gainDb}dB,adelay=${lead}|${lead},apad=pad_dur=0.5[a]`, '-map', '[a]'];
+run([...chord([220, 277, 330], 12, -18, 2000), '-metadata', 'title=Night Ferry', '-metadata', 'artist=Studio Demo', '-metadata', 'album=Harbor Sessions', '-metadata', 'genre=Ambient', '-metadata', 'date=2026', '-c:a', 'libmp3lame', '-b:a', '160k', path.join(dir, 'night-ferry.mp3')]);
+run([...chord([196, 247, 294, 392], 10, -6, 0), '-metadata', 'title=Harbor Lights', '-metadata', 'artist=Kala Trio', '-metadata', 'album=Tidewater', '-metadata', 'genre=Jazz', '-metadata', 'date=2024', '-c:a', 'libmp3lame', '-b:a', '160k', path.join(dir, 'harbor-lights.mp3')]);
 
-const pdf = await PDFDocument.create();
-const font = await pdf.embedFont(StandardFonts.Helvetica);
-for (let i = 1; i <= 3; i++) {
-  const page = pdf.addPage([595, 842]);
-  page.drawText(`Client contract, page ${i}`, { x: 56, y: 770, size: 22, font, color: rgb(0.1, 0.1, 0.12) });
+async function writePdf(file, title, pages) {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(title);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  pages.forEach((lines) => {
+    const page = pdf.addPage([595, 842]);
+    lines.forEach((l, k) => page.drawText(l, { x: 56, y: 770 - k * 30, size: k ? 13 : 22, font, color: rgb(0.1, 0.1, 0.12) }));
+  });
+  await fs.writeFile(path.join(dir, file), await pdf.save());
 }
-await fs.writeFile(path.join(dir, 'client-contract.pdf'), await pdf.save());
+await writePdf('client-contract.pdf', 'Photography agreement', [1, 2, 3].map((i) => [`Photography agreement, page ${i}`, 'Between Studio Demo and Harbor Hotel.', 'The photographer delivers 40 edited images within 14 days.']));
+await writePdf('scan-0193.pdf', 'Scan', [['INVOICE 2026-114', 'Harbor Hotel, events desk', 'Coverage, 6 hours ........ IDR 7,500,000', 'Total due ........ IDR 7,500,000', 'Due 30 November 2026']]);
 await fs.writeFile(path.join(dir, 'shot-list.csv'), 'scene,take,keep\n1,3,yes\n2,1,no\n3,2,yes\n');
 await fs.writeFile(path.join(dir, 'notes.md'), '# Shoot notes\n\nKeep the harbor frames. The pier set is a maybe.\n');
 console.log(`samples written to ${dir}`);

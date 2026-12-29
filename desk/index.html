@@ -15,6 +15,7 @@
       <span class="ws" id="ws" title="Workspace folder"></span>
     </div>
     <div class="bar-right">
+      <button class="undo" id="undo" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="undo">Undo</span></button>
       <span class="status" id="status"><span data-t="live">Live</span></span>
       <div class="lang" role="group" aria-label="Language">
         <button data-lang="en" aria-pressed="true">EN</button>
@@ -39,11 +40,23 @@
 
     <aside class="col activity" aria-labelledby="act-h">
       <header><h2 id="act-h" data-t="activity">Agent activity</h2></header>
+      <ul class="jobs" id="jobs" aria-live="polite"></ul>
       <ol class="feed" id="feed"></ol>
     </aside>
   </main>
 
-  <footer class="hint"><kbd>1</kbd>–<kbd>9</kbd> <span data-t="keys">Select a card, then press 1–9 to send it to a lane</span></footer>
+  <footer class="hint">
+    <span><kbd>1</kbd>–<kbd>9</kbd> <span data-t="keys">Select a card, then press 1–9 to send it to a lane</span></span>
+    <span><kbd>Enter</kbd> <span data-t="keyOpen">open</span></span>
+    <span><kbd>Ctrl</kbd> <kbd>Z</kbd> <span data-t="keyUndo">undo</span></span>
+  </footer>
+  <dialog class="viewer" id="viewer" aria-labelledby="viewer-name">
+    <header>
+      <div><strong id="viewer-name"></strong><span id="viewer-sub"></span></div>
+      <button type="button" id="viewer-close" data-t="close">Close</button>
+    </header>
+    <div class="viewer-body" id="viewer-body"></div>
+  </dialog>
   <div class="veil" id="veil" hidden><div><strong data-t="drop">Drop files here</strong></div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/desk.js"></script>

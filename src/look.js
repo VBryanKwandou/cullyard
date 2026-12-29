@@ -182,31 +182,40 @@ const esc = (t) => t.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&':
 // Numbered grid of thumbnails, so the agent can compare a whole set in one look and
 // refer to frames by number. The legend maps numbers back to files.
 // Cells are 4:3, close to most camera frames, so little of the sheet is padding.
-export async function contactSheet(root, relFiles, { cell = 256, cols = 4 } = {}) {
+// A numbered grid of images with a caption under each, as base64 JPEG. Each tile
+// is an image source sharp can read (path or Buffer); null draws a grey placeholder.
+export async function gridSheet(tiles, { cell = 256, cols = 4, ratio = 0.75 } = {}) {
   const s = await sharp();
-  const files = relFiles.slice(0, 16);
-  const rows = Math.ceil(files.length / cols);
-  const cellH = Math.round(cell * 0.75);
+  const rows = Math.max(1, Math.ceil(tiles.length / cols));
+  const cellH = Math.round(cell * ratio);
   const label = 26;
-  const tiles = [];
-  const legend = [];
-  for (let i = 0; i < files.length; i++) {
-    const abs = path.resolve(root, files[i]);
-    if (!abs.startsWith(path.resolve(root) + path.sep)) throw new Error(`${files[i]} is outside the workspace`);
+  const layers = [];
+  for (let i = 0; i < tiles.length; i++) {
     let img;
     try {
-      img = await s(abs, { failOn: 'none' }).rotate().resize(cell, cellH, { fit: 'contain', background: '#0e1013' }).png().toBuffer();
+      if (tiles[i].input == null) throw new Error('no image');
+      img = await s(tiles[i].input, { failOn: 'none' }).rotate().resize(cell, cellH, { fit: 'contain', background: '#0e1013' }).png().toBuffer();
     } catch {
       img = await s({ create: { width: cell, height: cellH, channels: 3, background: '#2a2f37' } }).png().toBuffer();
     }
     const x = (i % cols) * cell;
     const y = Math.floor(i / cols) * (cellH + label);
-    const name = path.basename(files[i]);
-    const tag = Buffer.from(`<svg width="${cell}" height="${label}"><rect width="100%" height="100%" fill="#0e1013"/><text x="8" y="18" font-family="Consolas, monospace" font-size="14" fill="#f2b33d">${i + 1}</text><text x="34" y="18" font-family="Consolas, monospace" font-size="13" fill="#e6e8eb">${esc(name.length > 26 ? name.slice(0, 25) + '…' : name)}</text></svg>`);
-    tiles.push({ input: img, left: x, top: y }, { input: tag, left: x, top: y + cellH });
-    legend.push({ n: i + 1, file: files[i] });
+    const cap = String(tiles[i].caption ?? '');
+    const tag = Buffer.from(`<svg width="${cell}" height="${label}"><rect width="100%" height="100%" fill="#0e1013"/><text x="8" y="18" font-family="Consolas, monospace" font-size="14" fill="#f2b33d">${i + 1}</text><text x="34" y="18" font-family="Consolas, monospace" font-size="13" fill="#e6e8eb">${esc(cap.length > 26 ? cap.slice(0, 25) + '…' : cap)}</text></svg>`);
+    layers.push({ input: img, left: x, top: y }, { input: tag, left: x, top: y + cellH });
   }
   const sheet = await s({ create: { width: cols * cell, height: rows * (cellH + label), channels: 3, background: '#0e1013' } })
-    .composite(tiles).jpeg({ quality: 80 }).toBuffer();
-  return { data: sheet.toString('base64'), legend, skipped: relFiles.length - files.length };
+    .composite(layers).jpeg({ quality: 80 }).toBuffer();
+  return sheet.toString('base64');
+}
+
+export async function contactSheet(root, relFiles, { cell = 256, cols = 4 } = {}) {
+  const files = relFiles.slice(0, 16);
+  const tiles = files.map((f) => {
+    const abs = path.resolve(root, f);
+    if (!abs.startsWith(path.resolve(root) + path.sep)) throw new Error(`${f} is outside the workspace`);
+    return { input: abs, caption: path.basename(f) };
+  });
+  const data = await gridSheet(tiles, { cell, cols });
+  return { data, legend: files.map((file, i) => ({ n: i + 1, file })), skipped: relFiles.length - files.length };
 }

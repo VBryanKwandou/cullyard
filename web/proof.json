@@ -1,9 +1,11 @@
 {
   "network": "devnet",
-  "signature": "2mU9BU34xv2kxLfku9eVrT8R3bCEWgBag7Hm8cwuYvbJeMPZzDte4QG1t5fj5Qc5oGcqpx9nexFmNNk4SSK88m6p",
-  "explorer": "https://explorer.solana.com/tx/2mU9BU34xv2kxLfku9eVrT8R3bCEWgBag7Hm8cwuYvbJeMPZzDte4QG1t5fj5Qc5oGcqpx9nexFmNNk4SSK88m6p?cluster=devnet",
-  "memo": "cullyard:v1 log=1f3b7978f414a367fa9de4f5d709b107afac58d07b6768bb70e0c32d7fc5434c entries=12",
-  "localSha256": "1f3b7978f414a367fa9de4f5d709b107afac58d07b6768bb70e0c32d7fc5434c",
-  "signer": "AsrL4uc9Ct7rhCASJXMhCtAX3k76RgkSsoe3pZFsBdyM",
-  "match": true
+  "signature": "22zERsoycyf5xjjiLEG5rCvTsjXogyzkEMWXJfSpWwpe9hyg22gmTgXkinyGQeorjTWQ3pXkXZvA4aoYeva5ATLC",
+  "explorer": "https://explorer.solana.com/tx/22zERsoycyf5xjjiLEG5rCvTsjXogyzkEMWXJfSpWwpe9hyg22gmTgXkinyGQeorjTWQ3pXkXZvA4aoYeva5ATLC?cluster=devnet",
+  "memo": "cullyard:v1 log=482a6dea3d17e84b1294e712e88660e44d5a6c75c7b29f0f3f96a01d03c5d2ee entries=22",
+  "localSha256": "482a6dea3d17e84b1294e712e88660e44d5a6c75c7b29f0f3f96a01d03c5d2ee",
+  "signer": "Bj3ryZWnB3a7nCBdnMTfwQt71AFhsweQDGW77i5UPosy",
+  "match": true,
+  "slot": 538465554,
+  "blockTimeUtc": "2026-12-29T17:38:49.000Z"
 }

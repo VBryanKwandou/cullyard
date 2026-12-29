@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cullyard — sort and edit any file with your AI agent</title>
-  <meta name="description" content="Cullyard is a local MCP server and desk for Windows. Claude Code or Antigravity sorts your photos, video, music, documents and PDFs into lanes while you watch, and each run can be sealed on Solana devnet.">
+  <meta name="description" content="Cullyard is a local MCP server and desk for Windows. Claude Code or Antigravity sorts and edits photos, video, music, documents and PDFs into lanes while you watch, and each run can be sealed on Solana devnet.">
   <meta property="og:title" content="Cullyard">
-  <meta property="og:description" content="Tell your agent how to sort. Watch the folders move.">
+  <meta property="og:description" content="Tell your agent how to sort and edit. Watch the folders move.">
   <meta property="og:image" content="/img/og.png">
   <meta name="theme-color" content="#0e1013">
   <link rel="icon" href="/img/mark.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
         <div class="lang" role="group" aria-label="Language">
           <button data-lang="en" aria-pressed="true">EN</button><button data-lang="id" aria-pressed="false">ID</button>
         </div>
-        <a class="btn ghost sm" href="https://github.com/bryankwandou/cullyard">GitHub</a>
+        <a class="btn ghost sm" href="https://github.com/VBryanKwandou/cullyard">GitHub</a>
       </div>
     </div>
   </header>
@@ -43,16 +43,16 @@
     <section class="hero wrap">
       <div class="hero-copy">
         <p class="eyebrow" data-i18n="hero.eyebrow">MCP server and desk for Windows</p>
-        <h1 data-i18n="hero.title">Tell your agent how to sort. Watch the folders move.</h1>
-        <p class="lede" data-i18n="hero.lede">Drop a shoot, an album or a pile of contracts onto the desk. Claude Code or Antigravity reads every file over MCP, files it into Picks, Maybe, Rejects or lanes you name, and trims or resizes copies on request. Nothing leaves your disk.</p>
+        <h1 data-i18n="hero.title">Tell your agent how to sort and edit. Watch the folders move.</h1>
+        <p class="lede" data-i18n="hero.lede">Drop a shoot, an album or a pile of contracts onto the desk. Claude Code or Antigravity reads every file over MCP, files it into Picks, Maybe, Rejects or lanes you name, edits photos, video, audio and PDFs, renders highlight films on a timeline, and lets you undo or preview anything live. Nothing leaves your disk.</p>
         <div class="cta">
           <a class="btn primary" href="#install" data-i18n="hero.cta">Install in one line</a>
           <a class="btn ghost" href="#run" data-i18n="hero.watch">Watch a real run</a>
         </div>
         <dl class="facts">
           <div><dt data-i18n="facts.kinds">File kinds</dt><dd class="num">10</dd></div>
-          <div><dt data-i18n="facts.tools">MCP tools</dt><dd class="num">14</dd></div>
-          <div><dt data-i18n="facts.tests">Tests passing</dt><dd class="num" id="tests-count">18/18</dd></div>
+          <div><dt data-i18n="facts.tools">MCP tools</dt><dd class="num">30</dd></div>
+          <div><dt data-i18n="facts.tests">Tests passing</dt><dd class="num" id="tests-count">29/29</dd></div>
         </dl>
       </div>
 
@@ -76,8 +76,8 @@
     <section class="strip">
       <div class="wrap strip-in">
         <span data-i18n="strip.a">Works with Claude Code, Antigravity and any MCP client</span>
-        <span data-i18n="strip.b">Photos · RAW · video · music · PDF · docs · archives</span>
-        <span data-i18n="strip.c">Edits write copies. Originals are never touched.</span>
+        <span data-i18n="strip.b">Photos · RAW · video · music · PDF · docs · timeline</span>
+        <span data-i18n="strip.c">Edits write hashed copies. Undo and live preview built in.</span>
       </div>
     </section>
 
@@ -92,12 +92,12 @@
         <li class="reveal">
           <span class="step-n num">02</span>
           <h3 data-i18n="how.2t">Drop files and say what you want</h3>
-          <p data-i18n="how.2p">Drag files from Explorer onto the desk. Then type in your agent: "keep the sharp harbor shots, park the blue hour set in Maybe, put contracts in Client docs."</p>
+          <p data-i18n="how.2p">Drag files from Explorer onto the desk. Then ask your agent: "keep sharp harbor shots, read the PDFs, normalize Night Ferry to -14 LUFS, and render a highlight film."</p>
         </li>
         <li class="reveal">
           <span class="step-n num">03</span>
           <h3 data-i18n="how.3t">Watch it work, then overrule it</h3>
-          <p data-i18n="how.3p">Cards slide into lanes as the agent calls each tool. Disagree? Drag a card or press 1 to 9. Both of you edit the same folders, so nothing drifts.</p>
+          <p data-i18n="how.3p">Cards move live and render jobs show progress bars. Press Enter to preview media or text, drag or press 1 to 9 to override, or Ctrl+Z to undo.</p>
         </li>
       </ol>
     </section>
@@ -106,13 +106,13 @@
       <div class="split">
         <div>
           <h2 class="h2" data-i18n="run.title">A real run, recorded as it happened</h2>
-          <p class="body" data-i18n="run.p">This is the desk while a script drives the actual MCP server the way an agent does: scan, make a lane, measure the photos and look at them, sort eleven of twelve files with a reason for each, resize the top pick, trim a clip, seal the log on devnet, verify the seal. No mockups, no speed-up tricks beyond the frame rate.</p>
+          <p class="body" data-i18n="run.p">A script drives the actual 0.3.0 MCP server over stdio against 14 sample files: scans metadata, measures and previews 7 photos, reads and watermarks a PDF, groups and renames songs from tags, analyzes and normalizes audio, inspects video frames, edits the top pick, renders a highlight film with a ducked music bed, verifies the film, tests undo, and seals the log on devnet.</p>
           <ul class="checks">
-            <li data-i18n="run.c1">11 files sorted across 4 lanes, each with a reason</li>
+            <li data-i18n="run.c1">13 files sorted across 5 lanes with reasons; notes.md moved then undone</li>
             <li data-i18n="run.c5">7 photos measured: 1 soft, 1 dark, 1 burst duplicate caught</li>
-            <li data-i18n="run.c2">1 WebP copy at 1200 px wide</li>
-            <li data-i18n="run.c3">1 three-second clip cut without re-encoding</li>
-            <li data-i18n="run.c4">1 devnet memo that matches the log hash</li>
+            <li data-i18n="run.c2">PDF read and watermarked DRAFT; songs renamed from tags and normalized to -14 LUFS</li>
+            <li data-i18n="run.c3">Highlight film rendered on the timeline and inspected with video_frames</li>
+            <li data-i18n="run.c4">Devnet memo matches the log hash covering moves and edit outputs</li>
           </ul>
         </div>
         <figure class="video reveal">
@@ -121,8 +121,8 @@
         </figure>
       </div>
       <div class="shots">
-        <figure class="reveal"><img src="/img/01-desk-inbox.jpg" alt="Desk with twelve files in the Inbox before sorting" loading="lazy" width="1440" height="860"><figcaption data-i18n="shots.a">Before: everything lands in Inbox.</figcaption></figure>
-        <figure class="reveal"><img src="/img/04-desk-sealed.jpg" alt="Desk after sorting, with the activity feed showing a devnet seal" loading="lazy" width="1440" height="860"><figcaption data-i18n="shots.b">After: lanes filled, log sealed.</figcaption></figure>
+        <figure class="reveal"><img src="/img/01-desk-inbox.jpg" alt="Desk with fourteen files in the Inbox before sorting" loading="lazy" width="1440" height="860"><figcaption data-i18n="shots.a">Before: all 14 sample files land in Inbox.</figcaption></figure>
+        <figure class="reveal"><img src="/img/04-desk-sealed.jpg" alt="Desk after sorting and editing, with the activity feed showing a devnet seal" loading="lazy" width="1440" height="860"><figcaption data-i18n="shots.b">After: 5 lanes filled, edits hashed, log sealed.</figcaption></figure>
         <figure class="reveal"><img src="/img/05-desk-indonesian.jpg" alt="Desk interface in Indonesian" loading="lazy" width="1440" height="860"><figcaption data-i18n="shots.c">The desk speaks English and Indonesian.</figcaption></figure>
       </div>
     </section>
@@ -130,13 +130,13 @@
     <section class="wrap section" id="look">
       <div class="split">
         <div>
-          <h2 class="h2" data-i18n="look.title">The agent looks at your photos, then measures them</h2>
-          <p class="body" data-i18n="look.p">File names cannot tell a sharp frame from a blurred one. Cullyard sends the photos themselves to your agent as a numbered contact sheet, and measures each one against the rest of the set: focus on the sharpest part of the frame, exposure, and which frames belong to one burst. Every move carries a reason, and the desk shows the same numbers on each card.</p>
+          <h2 class="h2" data-i18n="look.title">The agent looks at your media, then measures it</h2>
+          <p class="body" data-i18n="look.p">File names cannot tell a sharp frame from a blurred one, a black intro from good footage, or dead air from a clean master. Cullyard sends contact sheets, video frame grids, audio waveforms and extracted document text directly over MCP, paired with numeric quality checks.</p>
           <ul class="checks">
-            <li data-i18n="look.c1">A sharp subject on a soft background still counts as sharp</li>
-            <li data-i18n="look.c2">A dark frame is flagged dark, not blurry</li>
-            <li data-i18n="look.c3">Same framing in different light is not called a duplicate</li>
-            <li data-i18n="look.c4">The sharpest frame of each burst is kept</li>
+            <li data-i18n="look.c1">Sharp subjects on blurred backgrounds still measure sharp</li>
+            <li data-i18n="look.c2">Dark frames are flagged dark, not blurry; different light stays separate</li>
+            <li data-i18n="look.c3">video_frames catches black intros and verifies rendered cuts</li>
+            <li data-i18n="look.c4">analyze_audio measures LUFS, true peak and silent stretches</li>
           </ul>
         </div>
         <figure class="video reveal">
@@ -147,32 +147,53 @@
     </section>
 
     <section class="wrap section" id="tools">
-      <h2 class="h2" data-i18n="tools.title">What your agent can call</h2>
-      <p class="body narrow" data-i18n="tools.p">Every tool returns plain JSON and fails with a readable message. Paths outside the workspace are refused, moves never overwrite, and edits always write a new file.</p>
+      <h2 class="h2" data-i18n="tools.title">All 30 MCP tools</h2>
+      <p class="body narrow" data-i18n="tools.p">Every tool returns plain JSON (plus real image blocks for visual tools) and fails with a readable message. Paths outside the workspace are refused, moves never overwrite, and edits always write a new hashed file.</p>
       <div class="table reveal" role="table" aria-label="MCP tools">
         <div class="row head" role="row"><span role="columnheader">tool</span><span role="columnheader" data-i18n="tools.does">what it does</span></div>
-        <div class="row" role="row"><code>scan_workspace</code><span data-i18n="t.scan">Lists every file with kind, size, pixel size, duration, tags or page count.</span></div>
-        <div class="row" role="row"><code>describe_file</code><span data-i18n="t.describe">Metadata for one file.</span></div>
-        <div class="row" role="row"><code>list_lanes</code><span data-i18n="t.lanes">Current lanes and which file sits where.</span></div>
-        <div class="row" role="row"><code>create_lane</code><span data-i18n="t.create">Adds a lane such as "Hero shots" or "Final cut".</span></div>
-        <div class="row" role="row"><code>move_to_lane</code><span data-i18n="t.move">Moves a file into a lane folder, with the reason shown on the desk. Refuses to overwrite.</span></div>
+        <div class="row group" role="row"><span data-i18n="tg.read">Read (4)</span></div>
+        <div class="row" role="row"><code>scan_workspace</code><span data-i18n="t.scan">Lists every file with kind, size, EXIF, audio tags, video specs or PDF info.</span></div>
+        <div class="row" role="row"><code>describe_file</code><span data-i18n="t.describe">Full metadata for one file.</span></div>
+        <div class="row" role="row"><code>read_document</code><span data-i18n="t.readdoc">Extracts plain text from PDF, Word (.docx) and text or code files.</span></div>
+        <div class="row" role="row"><code>list_kinds</code><span data-i18n="t.kinds">The file kinds Cullyard recognises.</span></div>
+        <div class="row group" role="row"><span data-i18n="tg.look">Look and hear (5)</span></div>
         <div class="row" role="row"><code>assess_photos</code><span data-i18n="t.assess">Measures focus, exposure and bursts for every photo and ranks them against each other.</span></div>
         <div class="row" role="row"><code>contact_sheet</code><span data-i18n="t.sheet">A numbered grid of up to 16 photos, sent as an image the agent can see.</span></div>
         <div class="row" role="row"><code>preview_image</code><span data-i18n="t.preview">One photo as an image, up to 1024 px, with its measurements.</span></div>
+        <div class="row" role="row"><code>video_frames</code><span data-i18n="t.vframes">Up to 16 timestamped frames sampled across a video as one grid image.</span></div>
+        <div class="row" role="row"><code>analyze_audio</code><span data-i18n="t.aaudio">Measures EBU R128 loudness, true peak, silences and returns a waveform image.</span></div>
+        <div class="row group" role="row"><span data-i18n="tg.sort">Sort (7)</span></div>
+        <div class="row" role="row"><code>list_lanes</code><span data-i18n="t.lanes">Current lanes and which file sits where.</span></div>
+        <div class="row" role="row"><code>create_lane</code><span data-i18n="t.create">Adds a lane folder such as "Hero shots" or "Client docs".</span></div>
+        <div class="row" role="row"><code>move_to_lane</code><span data-i18n="t.move">Moves a file into a lane folder with a reason shown on the desk. Never overwrites.</span></div>
+        <div class="row" role="row"><code>group_files</code><span data-i18n="t.group">Groups files by kind, date, artist, album, genre, camera, resolution, length or size.</span></div>
+        <div class="row" role="row"><code>move_many</code><span data-i18n="t.movemany">Batch-moves up to 500 files, creating missing lanes when requested.</span></div>
+        <div class="row" role="row"><code>rename_files</code><span data-i18n="t.rename">Renames files in place from metadata tokens like {artist} - {title} or {date}_{n}.</span></div>
+        <div class="row" role="row"><code>undo</code><span data-i18n="t.undo">Reverts the last moves or renames, newest first (up to 500 steps).</span></div>
+        <div class="row group" role="row"><span data-i18n="tg.edit">Edit (11)</span></div>
         <div class="row" role="row"><code>resize_image</code><span data-i18n="t.resize">Writes a resized WebP, JPG, PNG or AVIF copy.</span></div>
-        <div class="row" role="row"><code>trim_media</code><span data-i18n="t.trim">Cuts a time range from video or audio with no re-encode.</span></div>
-        <div class="row" role="row"><code>log_digest</code><span data-i18n="t.digest">SHA-256 of the sorting log, computed locally.</span></div>
+        <div class="row" role="row"><code>edit_image</code><span data-i18n="t.editimg">Batch crop, rotate, flip, resize, tone, warmth, auto-level, sharpen, blur and watermark.</span></div>
+        <div class="row" role="row"><code>trim_media</code><span data-i18n="t.trim">Cuts a time range from video or audio with lossless stream copy.</span></div>
+        <div class="row" role="row"><code>edit_video</code><span data-i18n="t.editvid">Exact trim, speed, aspect reframe (9:16, 1:1), rotate, scale, fades and burned captions.</span></div>
+        <div class="row" role="row"><code>edit_audio</code><span data-i18n="t.editaud">Loudness normalisation (LUFS), gain, fades and trim; keeps video untouched.</span></div>
+        <div class="row" role="row"><code>convert_media</code><span data-i18n="t.convert">Converts to MP4, MOV, WebM, GIF, MP3, WAV, FLAC or M4A.</span></div>
+        <div class="row" role="row"><code>export_frame</code><span data-i18n="t.frame">Saves one frame from a video as JPG or PNG.</span></div>
+        <div class="row" role="row"><code>render_timeline</code><span data-i18n="t.timeline">Joins clips, photos and title cards with transitions and ducked music into one MP4.</span></div>
+        <div class="row" role="row"><code>merge_pdfs</code><span data-i18n="t.mergepdf">Joins two or more PDFs into one file.</span></div>
+        <div class="row" role="row"><code>edit_pdf</code><span data-i18n="t.editpdf">Keeps page ranges, rotates pages, adds page numbers and diagonal watermarks.</span></div>
+        <div class="row" role="row"><code>images_to_pdf</code><span data-i18n="t.img2pdf">Combines photos or scans into one PDF (A4 or fit-to-image).</span></div>
+        <div class="row group" role="row"><span data-i18n="tg.prove">Prove (3)</span></div>
+        <div class="row" role="row"><code>log_digest</code><span data-i18n="t.digest">SHA-256 of the sorting and editing log, computed locally.</span></div>
         <div class="row" role="row"><code>seal_run</code><span data-i18n="t.seal">Writes that hash into a Solana devnet memo.</span></div>
         <div class="row" role="row"><code>verify_seal</code><span data-i18n="t.verify">Recomputes the hash and checks it against the chain.</span></div>
-        <div class="row" role="row"><code>list_kinds</code><span data-i18n="t.kinds">The file kinds Cullyard recognises.</span></div>
       </div>
     </section>
 
     <section class="wrap section" id="proof">
       <div class="split">
         <div>
-          <h2 class="h2" data-i18n="proof.title">Proof that a sort happened, and when</h2>
-          <p class="body" data-i18n="proof.p">Photographers hand over selects, editors hand over cuts, assistants clean out a client's folder. Cullyard keeps an append-only log of every move. Sealing writes its SHA-256 into a memo on Solana devnet, so anyone with the log can check it was not edited after the fact. Your files and file names never go on-chain, only the hash.</p>
+          <h2 class="h2" data-i18n="proof.title">Proof that a run happened, and what it produced</h2>
+          <p class="body" data-i18n="proof.p">Every move, rename, undo, photo check and edit output hash appends to a local JSONL log. Sealing writes its SHA-256 into a memo on Solana devnet, so anyone with the log can verify it was not altered afterwards. Your files and file names never go on-chain, only the hash.</p>
         </div>
         <div class="proof reveal">
           <div class="proof-row"><span data-i18n="proof.sig">Signature</span><a class="mono" id="sig" href="https://explorer.solana.com/?cluster=devnet">pending</a></div>
@@ -185,7 +206,7 @@
 
     <section class="wrap section" id="install">
       <h2 class="h2" data-i18n="install.title">Install</h2>
-      <p class="body narrow" data-i18n="install.p">You need Node.js 20 or newer. FFmpeg ships with the package, so video and audio work out of the box on Windows. Replace the folder with your own.</p>
+      <p class="body narrow" data-i18n="install.p">You need Node.js 20 or newer. FFmpeg and FFprobe ship with the package, so video, audio and timeline rendering work out of the box on Windows. Replace the folder with your own.</p>
       <div class="tabs reveal">
         <div class="tablist" role="tablist">
           <button role="tab" aria-selected="true" aria-controls="p-cc" id="t-cc">Claude Code</button>
@@ -193,7 +214,7 @@
           <button role="tab" aria-selected="false" aria-controls="p-any" id="t-any" tabindex="-1" data-i18n="install.other">Any MCP client</button>
         </div>
         <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc">
-          <pre><code>claude mcp add cullyard -- npx -y github:bryankwandou/cullyard "D:\Shoots\Bali"</code></pre>
+          <pre><code>claude mcp add cullyard -- npx -y github:VBryanKwandou/cullyard "D:\Shoots\Bali"</code></pre>
           <button class="copy" type="button" data-i18n="install.copy">Copy</button>
         </div>
         <div class="panel" role="tabpanel" id="p-ag" aria-labelledby="t-ag" hidden>
@@ -202,14 +223,14 @@
   "mcpServers": {
     "cullyard": {
       "command": "npx",
-      "args": ["-y", "github:bryankwandou/cullyard", "D:\\Shoots\\Bali"]
+      "args": ["-y", "github:VBryanKwandou/cullyard", "D:\\Shoots\\Bali"]
     }
   }
 }</code></pre>
           <button class="copy" type="button" data-i18n="install.copy">Copy</button>
         </div>
         <div class="panel" role="tabpanel" id="p-any" aria-labelledby="t-any" hidden>
-          <pre><code>git clone https://github.com/bryankwandou/cullyard
+          <pre><code>git clone https://github.com/VBryanKwandou/cullyard
 cd cullyard && npm install && npm test
 node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code></pre>
           <button class="copy" type="button" data-i18n="install.copy">Copy</button>
@@ -220,7 +241,7 @@ node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code
 
     <section class="wrap section" id="kit">
       <h2 class="h2" data-i18n="kit.title">Media kit</h2>
-      <p class="body narrow" data-i18n="kit.p">The report, transcript and proof come from the recorded run above. The product film was made from the earlier 0.1.0 run, before photo checks.</p>
+      <p class="body narrow" data-i18n="kit.p">The report, transcript, pitch deck and proof come from the 0.3.0 recorded run above. The product film was made from an earlier 0.1.0 run.</p>
       <div class="kit">
         <figure class="kit-video reveal">
           <video src="/media/cullyard-marketing.mp4" poster="/media/marketing-poster.jpg" controls muted playsinline preload="none"></video>
@@ -228,8 +249,8 @@ node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code
         </figure>
         <ul class="kit-list reveal">
           <li><a href="/report.html"><b data-i18n="kit.report">Build report</b><span data-i18n="kit.reportd">What was built, how it was checked, screenshots and limits.</span></a></li>
-          <li><a href="/files/cullyard-pitch.pdf"><b data-i18n="kit.deck">Pitch deck (PDF)</b><span data-i18n="kit.deckd">Eight slides: problem, product, how it works, the seal, next steps.</span></a></li>
-          <li><a href="/files/agent-transcript.txt"><b data-i18n="kit.log">Agent transcript</b><span data-i18n="kit.logd">Every MCP call and reply from the recorded run.</span></a></li>
+          <li><a href="/files/cullyard-pitch.pdf"><b data-i18n="kit.deck">Pitch deck (PDF)</b><span data-i18n="kit.deckd">Eight slides: problem, product, 30 tools, the seal, next steps.</span></a></li>
+          <li><a href="/files/agent-transcript.txt"><b data-i18n="kit.log">Agent transcript</b><span data-i18n="kit.logd">Every MCP call and reply from the recorded 0.3.0 run.</span></a></li>
           <li><a href="/proof.json"><b data-i18n="kit.proof">proof.json</b><span data-i18n="kit.proofd">Signature, memo, signer and the local hash it matched.</span></a></li>
         </ul>
       </div>
@@ -240,7 +261,7 @@ node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code
       <ul class="lim-list">
         <li data-i18n="lim.1">Photo thresholds were tuned on generated test images, not yet on a real shoot. Flags are hints; the agent should still look at the contact sheet.</li>
         <li data-i18n="lim.4">Image tools need a client that shows image results to the model. Claude Code does; Antigravity was not tested yet.</li>
-        <li data-i18n="lim.2">No timeline editor. Trims and resizes are single steps, not a Premiere replacement.</li>
+        <li data-i18n="lim.2">The timeline renderer is single-track with transitions and a ducked music bed — no multi-track compositing, keyframe curves or colour LUTs.</li>
         <li data-i18n="lim.3">Seals use devnet. A mainnet option waits until someone asks for it with a real workflow.</li>
       </ul>
     </section>
@@ -249,7 +270,7 @@ node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code
   <footer class="foot">
     <div class="wrap foot-in">
       <span>Cullyard · MIT</span>
-      <span class="foot-links"><a href="/report.html" data-i18n="foot.report">Build report</a><a href="https://github.com/bryankwandou/cullyard">github.com/bryankwandou/cullyard</a></span>
+      <span class="foot-links"><a href="/report.html" data-i18n="foot.report">Build report</a><a href="https://github.com/VBryanKwandou/cullyard">github.com/VBryanKwandou/cullyard</a></span>
     </div>
   </footer>
   <script src="/site.js" defer></script>

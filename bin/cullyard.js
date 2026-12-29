@@ -4,6 +4,10 @@
 // Logs go to stderr so they never corrupt the protocol stream.
 import process from 'node:process';
 import { promises as fs } from 'node:fs';
+
+// stdout belongs to the MCP protocol. Libraries that print warnings (pdf.js does)
+// would corrupt it, so everything they print goes to stderr instead.
+console.log = console.info = console.warn = console.debug = (...a) => console.error(...a);
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createServer } from '../src/server.js';
 import { startDesk } from '../src/desk-server.js';
