@@ -21,7 +21,7 @@ const image = (data, extra, mimeType = 'image/jpeg') => ({ content: [{ type: 'im
 
 export function createServer({ workspace }) {
   const root = path.resolve(workspace);
-  const server = new McpServer({ name: 'cullyard', version: '0.3.1' });
+  const server = new McpServer({ name: 'cullyard', version: '0.3.2' });
 
   const raw = (name, description, inputSchema, handler) =>
     server.registerTool(name, { description, inputSchema }, async (args) => {

@@ -1,4 +1,4 @@
-# Cullyard 0.3.1 build report
+# Cullyard 0.3.2 build report
 
 The web version of this report, with the walkthrough video inline, is at `web/report.html`.
 
@@ -8,7 +8,7 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 | --- | --- |
 | MCP tools | 30 tools over stdio in 5 groups: Read (4), Look and hear (5), Sort (7), Edit (11), Prove (3) |
 | File kinds | 10 kinds; unknown extensions are listed as `other`, never refused |
-| Automated tests | 34 of 34 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
+| Automated tests | 35 of 35 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
 | Real-shoot test (anonymized) | 15 real camera JPEGs (3.6-30.2 MB) + 1 1080p MP4 (296 MB total) measured, inspected and live-sorted via Antigravity MCP in 75.7 s: 0 false positives, 3/3 burst/duplicate groups caught, thumbnail cache 28.16 MB -> 6.8 KB |
 | Installer and localhost | `Cullyard.cmd`, `install.ps1`, `cullyard-app.zip` (89 KB); `/api/health` CORS + loopback Host guard; `/api/thumb` cache; auto-language EN/ID |
 | Photo checks | In the recorded run, all three planted defects were found by measurement: 1 soft, 1 dark, 1 burst duplicate |
@@ -27,6 +27,12 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 - `read_document` extracts text from PDFs, `.docx` and text/code files (`scan-0193.pdf` read as `INVOICE 2026-114` for Harbor Hotel).
 
 ![Contact sheet](../web/img/contact-sheet.jpg)
+
+## Fixes in 0.3.2
+
+- Burst tie-breaker in `assessPhotos` (`src/look.js`) prefers the original filename over ` (1)` / ` (2)` duplicate copies when `subjectSharpness` is tied.
+- `HEAD` method support added on `/api/health` and `/api/thumb` in `src/desk-server.js` (returns `200` with headers and empty body instead of `404`).
+- Independent no-restart MCP verification via read-only subagent `mcp_verifier` (no shell/write access): 9 of 9 live tool checks passed on the hot-loaded `cullyard` MCP server (`list_kinds`, `list_lanes`, `scan_workspace`, `describe_file`, `group_files`, `contact_sheet`, `preview_image`, reversible `move_to_lane` + `undo`, `log_digest`).
 
 ## Upgrades in 0.3.1
 

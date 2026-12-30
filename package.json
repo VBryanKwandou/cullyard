@@ -1,6 +1,6 @@
 {
   "name": "cullyard",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "A local desk where your AI agent sorts and edits photos, video, music, documents and PDFs over MCP. Every run can be sealed on Solana devnet.",
   "type": "module",
   "bin": {

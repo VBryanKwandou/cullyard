@@ -142,13 +142,19 @@ export async function assessPhotos(root, relFiles, thresholds = {}) {
   const ok = rows.filter((r) => !r.error);
 
   // Group near-duplicates; the sharpest frame of each group is its pick.
+  // On ties (byte-identical copies), prefer the original name over "name (1).ext".
+  const isCopy = (f) => / \(\d+\)\.[^.]+$/.test(f);
   let group = 0;
   for (const r of ok) {
     if (r.similarGroup) continue;
     const members = ok.filter((o) => !o.similarGroup && sameBurst(o, r, cfg));
     if (members.length < 2) continue;
     group++;
-    const top = members.reduce((a, b) => (b.subjectSharpness > a.subjectSharpness ? b : a));
+    const top = members.reduce((a, b) => {
+      if (b.subjectSharpness !== a.subjectSharpness) return b.subjectSharpness > a.subjectSharpness ? b : a;
+      if (isCopy(a.file) !== isCopy(b.file)) return isCopy(a.file) ? b : a;
+      return b.file.length < a.file.length ? b : a;
+    });
     for (const m of members) { m.similarGroup = group; m.bestInGroup = m === top; }
   }
 

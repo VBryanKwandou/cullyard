@@ -5,7 +5,7 @@ color 0F
 mode con: cols=78 lines=30 >nul 2>&1
 
 rem ---------------------------------------------------------------------------
-rem  Cullyard 0.3.1 -- double-click / CMD installer for Windows.
+rem  Cullyard 0.3.2 -- double-click / CMD installer for Windows.
 rem  Zero admin rights required. Installs strictly under %USERPROFILE%\Cullyard.
 rem  Flags:
 rem    --no-launch            Download, install, and wire MCP without launching
@@ -56,7 +56,7 @@ goto :parse_args
 if "%NO_LAUNCH%"=="0" cls
 echo.
 echo   ==========================================================
-echo      Cullyard 0.3.1
+echo      Cullyard 0.3.2
 echo      Local MCP File Sorting and Editing Desk for Windows
 echo   ==========================================================
 echo.

@@ -103,6 +103,10 @@ test('desk: /api/health CORS is strictly scoped and non-loopback Host is rejecte
     const stateRes = await fetch(`${base}/api/state`, { headers: { origin: 'https://cullyard.vercel.app' } });
     assert.equal(stateRes.headers.get('access-control-allow-origin'), null);
 
+    const headHealth = await fetch(`${base}/api/health`, { method: 'HEAD' });
+    assert.equal(headHealth.status, 200);
+    assert.equal(headHealth.headers.get('x-content-type-options'), 'nosniff');
+
     const badHost = await new Promise((resolve, reject) => {
       const req = http.request({ host: '127.0.0.1', port, path: '/api/health', headers: { host: 'evil.example' } }, (r) => {
         r.resume();
@@ -128,6 +132,10 @@ test('desk: /api/thumb generates and caches <=160px JPEG thumbnails with nosniff
     assert.ok(meta.width <= 160 && meta.height <= 160, `${meta.width}x${meta.height}`);
     const thumbs = await fs.readdir(path.join(root, '.cullyard', 'thumbs'));
     assert.equal(thumbs.length, 1);
+    const headThumb = await fetch(`${base}/api/thumb?path=big.jpg`, { method: 'HEAD' });
+    assert.equal(headThumb.status, 200);
+    assert.equal(headThumb.headers.get('content-type'), 'image/jpeg');
+    assert.equal(headThumb.headers.get('x-content-type-options'), 'nosniff');
     assert.equal((await fetch(`${base}/api/thumb?path=../secret.jpg`)).status, 403);
   });
 });

@@ -27,7 +27,7 @@
   </header>
 
   <main id="main" class="wrap doc-main">
-    <p class="eyebrow">Build report · version 0.3.1</p>
+    <p class="eyebrow">Build report · version 0.3.2</p>
     <h1 class="doc-title">What Cullyard does, and how each part was checked</h1>
     <p class="lede">Cullyard is a local MCP server with a desk in the browser. An AI agent such as Claude Code or Antigravity reads files and document text, inspects photos, video frames and audio waveforms, sorts everything into lanes with batch moves and pattern renaming, edits photos, video, audio and PDFs, renders highlight films on a timeline, supports undo, and seals the log — including the SHA-256 of every edited output — on Solana devnet.</p>
 
@@ -41,7 +41,7 @@
         <div class="row head"><span>Area</span><span>Result</span></div>
         <div class="row"><span>MCP tools</span><span>30 tools over stdio in 5 groups: Read (4), Look and hear (5), Sort (7), Edit (11), Prove (3)</span></div>
         <div class="row"><span>File kinds</span><span>10 kinds: image, raw, video, audio, pdf, document, archive, design, code, other. Unknown extensions are listed, never refused</span></div>
-        <div class="row"><span>Automated tests</span><span>34 of 34 pass with <code>npm test</code> (Node 24, Windows 11)</span></div>
+        <div class="row"><span>Automated tests</span><span>35 of 35 pass with <code>npm test</code> (Node 24, Windows 11)</span></div>
         <div class="row"><span>Real-shoot test</span><span>15 real camera JPEGs + 1 1080p MP4 (296 MB copy, source untouched): 0 false positives, 3/3 burst/duplicate groups caught, 28.16 MB -> 6.8 KB thumb, live Antigravity MCP run in 75.7 s</span></div>
         <div class="row"><span>Windows installer</span><span><code>Cullyard.cmd</code>, <code>install.ps1</code>, <code>cullyard-app.zip</code>; <code>/api/health</code> CORS + loopback Host guard</span></div>
         <div class="row"><span>Photo checks</span><span>In the recorded run, all three planted defects were found by measurement: 1 soft, 1 dark, 1 burst duplicate</span></div>
@@ -82,6 +82,7 @@
 ✔ look: high-ISO grain on a blurred frame still reads soft
 ✔ look: overexposed frame does not skew focus median for clean frames
 ✔ look: custom thresholds override dark flag for deliberate low-key shoots
+✔ look: identical-copy burst prefers original filename over (1) copy
 ✔ mcp: stdio server lists tools and sorts a file end to end
 ✔ video_frames: samples frames with timestamps into one grid image
 ✔ analyze_audio: loudness, peak and the silent tail of a clip
@@ -89,8 +90,8 @@
 ✔ edit_audio: normalises a quiet track close to the target loudness
 ✔ convert_media and export_frame: gif, mp3 and a still
 ✔ render_timeline: clip, photo and title joined with crossfades and a ducked music bed
-ℹ tests 34
-ℹ pass 34
+ℹ tests 35
+ℹ pass 35
 ℹ fail 0</code></pre>
     </section>
 
@@ -116,6 +117,7 @@
       <ul class="doc-list">
         <li><b>Non-destructive outputs with SHA-256 logging.</b> Every edit tool writes a new file (never overwriting) and appends its SHA-256 to <code>.cullyard/log.jsonl</code>, so a devnet seal covers delivered files as well as moves.</li>
         <li><b>Real-shoot verification (anonymized).</b> Tested on a read-only copy of 15 real camera JPEGs (3.6–30.2 MB, <code>f/1.7</code>, <code>ISO 50–400</code>, <code>3472×4624</code> and <code>4624×3472</code>) plus 1 real 1080p MP4 (296 MB total; source folder untouched, no personal photos published). Through the permanently registered <code>cullyard</code> MCP server in Antigravity, all 16 files were scanned, measured (<code>medianSubjectSharpness: 793</code>, zero false-positive flags), rendered to a contact sheet, video-framed, and live-sorted into <code>Picks</code> and <code>Rejects</code> in 75.7 s. All three real burst/duplicate groups were detected (1-second burst, 4-second handheld burst, and byte-identical triplicate). Cached thumbnails reduced a 28.16 MB photo to 6.8 KB.</li>
+        <li><b>0.3.2 fixes and live no-restart verification.</b> Burst tie-breaker now prefers original filenames over <code>(1)</code> / <code>(2)</code> copies on tied sharpness; <code>HEAD</code> requests on <code>/api/health</code> and <code>/api/thumb</code> return <code>200</code> with headers; and an independent read-only subagent passed 9 of 9 live MCP tool checks without restarting the IDE or agent.</li>
         <li><b>0.3.1 performance and installer upgrades.</b> Single-decode <code>measurePhoto</code> decodes large JPEGs once; <code>/api/health</code> grants CORS strictly to loopback and <code>*.vercel.app</code> with a loopback <code>Host</code> check; <code>/api/thumb</code> caches <code>160×160</code> JPEGs; <code>bin/cullyard.js</code> adds <code>--desk-only</code>, <code>--open</code> and <code>--port</code>; and <code>Cullyard.cmd</code> / <code>install.ps1</code> / <code>cullyard-app.zip</code> provide zero-admin Windows setup with automatic Antigravity MCP wiring.</li>
         <li><b>Audit fixes included in 0.3.0.</b> Distinct temporary PNG names when timeline photos or title cards also carry captions; negative-start tolerance in trailing silence detection; Windows reserved device name and trailing-dot checks in <code>safeLaneName</code>; state persistence in <code>finally</code> during batch renames; automatic lane creation for <code>render_timeline</code>, <code>merge_pdfs</code> and <code>images_to_pdf</code>; <code>x-content-type-options: nosniff</code> on streamed files; and code file previews in the desk viewer.</li>
         <li><b>Live desk controls.</b> Byte-range streaming for video seeking, an inline modal viewer (images, video, audio, PDFs, Word/text/code), live progress bars for long render jobs, and an undo stack of up to 500 moves and renames accessible via button, <code>Ctrl+Z</code>, or the MCP <code>undo</code> tool.</li>

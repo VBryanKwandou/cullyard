@@ -92,12 +92,12 @@ function allowedHealthOrigin(origin) {
   return null;
 }
 
-export function createDesk({ root, version = '0.3.1' }) {
+export function createDesk({ root, version = '0.3.2' }) {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const send = (status, body, type = 'application/json', extraHeaders = {}) => {
       res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extraHeaders });
-      res.end(body === null ? undefined : type === 'application/json' ? JSON.stringify(body) : body);
+      res.end(req.method === 'HEAD' || body === null ? undefined : type === 'application/json' ? JSON.stringify(body) : body);
     };
     try {
       // Refuse DNS-rebinding or non-loopback Host headers.
@@ -105,7 +105,7 @@ export function createDesk({ root, version = '0.3.1' }) {
         return send(403, { error: 'non-loopback host refused' });
       }
       // CORS is granted strictly on /api/health so the live site can detect a running desk.
-      if (url.pathname === '/api/health' && (req.method === 'GET' || req.method === 'OPTIONS')) {
+      if (url.pathname === '/api/health' && (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS')) {
         const okOrigin = allowedHealthOrigin(req.headers.origin);
         const cors = okOrigin ? { 'access-control-allow-origin': okOrigin, 'access-control-allow-methods': 'GET, OPTIONS', 'vary': 'Origin' } : {};
         if (req.method === 'OPTIONS') return send(204, null, 'application/json', cors);
@@ -129,7 +129,7 @@ export function createDesk({ root, version = '0.3.1' }) {
       if (req.method === 'GET' && url.pathname === '/api/file') {
         return sendFile(req, res, inside(root, url.searchParams.get('path') ?? ''));
       }
-      if (req.method === 'GET' && url.pathname === '/api/thumb') {
+      if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/api/thumb') {
         const rel = url.searchParams.get('path') ?? '';
         const abs = inside(root, rel);
         try {
@@ -147,7 +147,7 @@ export function createDesk({ root, version = '0.3.1' }) {
           }
           const data = await fs.readFile(thumbFile);
           res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': data.length, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' });
-          return res.end(data);
+          return res.end(req.method === 'HEAD' ? undefined : data);
         } catch {
           return sendFile(req, res, abs);
         }

@@ -169,3 +169,18 @@ test('look: custom thresholds override dark flag for deliberate low-key shoots',
   const custom = await assessPhotos(ws, ['lowkey.jpg'], { darkMean: 10, shadowClipPct: 95 });
   assert.ok(!custom.photos[0].flags.includes('dark'));
 });
+
+test('look: identical-copy burst prefers original filename over (1) copy', async () => {
+  const ws = await workspace();
+  const buf = await (await scene(60)).jpeg({ quality: 92 }).toBuffer();
+  await fs.writeFile(path.join(ws, 'photo (1).jpg'), buf);
+  await fs.writeFile(path.join(ws, 'photo (2).jpg'), buf);
+  await fs.writeFile(path.join(ws, 'photo.jpg'), buf);
+  const res = await assessPhotos(ws, ['photo (1).jpg', 'photo (2).jpg', 'photo.jpg']);
+  const by = Object.fromEntries(res.photos.map((p) => [p.file, p]));
+  assert.equal(res.groups, 1);
+  assert.equal(by['photo.jpg'].bestInGroup, true);
+  assert.ok(!by['photo.jpg'].flags.includes('duplicate'));
+  assert.ok(by['photo (1).jpg'].flags.includes('duplicate'));
+  assert.ok(by['photo (2).jpg'].flags.includes('duplicate'));
+});
