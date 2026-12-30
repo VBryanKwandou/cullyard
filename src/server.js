@@ -1,5 +1,6 @@
 // MCP server: exposes the workspace to Claude Code, Antigravity, or any MCP client.
 // Tools fall into five groups: read, look, sort, edit, prove.
+import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -32,6 +33,15 @@ export function createServer({ workspace }) {
     });
   const tool = (name, description, inputSchema, handler) => raw(name, description, inputSchema, async (args) => text(await handler(args)));
   const file = (rel) => within(root, rel);
+
+  async function savePreview(name, base64) {
+    const dir = path.join(root, '.cullyard', 'previews');
+    await fs.mkdir(dir, { recursive: true });
+    const safe = String(name).replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'preview';
+    const out = path.join(dir, `${safe}.jpg`);
+    await fs.writeFile(out, Buffer.from(base64, 'base64'));
+    return path.relative(root, out);
+  }
 
   // An edit returns { file: <absolute output>, ...details }. The output goes into the
   // log with its SHA-256, and long edits show up on the desk as a job with progress.
@@ -81,15 +91,27 @@ export function createServer({ workspace }) {
     lane: z.string().optional().describe('use every image in this lane; omit both to use the inbox'),
   };
 
-  tool('assess_photos', 'Measure sharpness (per region, so a sharp subject on a blurred background still scores well), exposure and clipping for each photo, find near-duplicate bursts and mark the sharpest frame of each, and rank the set. Flags are relative to the set: soft, dark, bright, duplicate. Treat them as evidence, then look with contact_sheet or preview_image before rejecting a photo.', pickSchema,
-    async (args) => assessPhotos(root, await chooseImages(args)));
+  const thresholdSchema = z.object({
+    softRatio: z.number().min(0.05).max(0.95).optional(),
+    softMinAbsolute: z.number().min(1).max(10000).optional(),
+    darkMean: z.number().min(1).max(200).optional(),
+    shadowClipPct: z.number().min(1).max(100).optional(),
+    brightMean: z.number().min(50).max(255).optional(),
+    highlightClipPct: z.number().min(1).max(100).optional(),
+    burstHashDist: z.number().int().min(0).max(32).optional(),
+    burstColourDist: z.number().min(0).max(100).optional(),
+  }).optional();
+
+  tool('assess_photos', 'Measure sharpness (per region on a denoised, normalised copy, so sharp subjects on blurred backgrounds and dark shots still score well), exposure and clipping for each photo, find near-duplicate bursts and mark the sharpest frame of each, and rank the set. Flags are relative to the well-exposed subset: soft, dark, bright, duplicate. Override defaults with thresholds for low-key, high-key or heavy-grain shoots. Treat flags as evidence, then look with contact_sheet or preview_image before rejecting a photo.', { ...pickSchema, thresholds: thresholdSchema },
+    async (args) => assessPhotos(root, await chooseImages(args), args.thresholds));
 
   raw('contact_sheet', 'Return up to 16 photos as one numbered grid image you can look at, with a legend mapping numbers to files. Use it to compare a set: composition, faces, closed eyes, missed focus.', {
     ...pickSchema, offset: z.number().int().min(0).default(0).describe('skip this many photos, to page through a large set'),
   }, async ({ files, lane, offset }) => {
     const all = await chooseImages({ files, lane });
     const sheet = await contactSheet(root, all.slice(offset));
-    return image(sheet.data, { legend: sheet.legend, total: all.length, nextOffset: offset + sheet.legend.length < all.length ? offset + sheet.legend.length : null });
+    const previewPath = await savePreview(`contact-sheet-${offset}`, sheet.data);
+    return image(sheet.data, { legend: sheet.legend, total: all.length, nextOffset: offset + sheet.legend.length < all.length ? offset + sheet.legend.length : null, previewPath });
   });
 
   raw('preview_image', 'Return one photo as an image you can look at (up to 1024 px), with its measured quality. Use it to check focus on the eyes, expression or detail before deciding.', {
@@ -97,7 +119,8 @@ export function createServer({ workspace }) {
   }, async ({ file: rel, size }) => {
     const abs = file(rel);
     const [data, quality] = await Promise.all([previewImage(abs, size), measurePhoto(abs)]);
-    return image(data, { file: rel, ...quality });
+    const previewPath = await savePreview(`preview-${path.parse(rel).name}`, data);
+    return image(data, { file: rel, previewPath, ...quality });
   });
 
   raw('video_frames', 'Look inside a video: frames sampled evenly through it (or through startSec-endSec) as one numbered grid image with timestamps. Use it to find the best take, spot black or shaky stretches, pick trim points, and to check a film after render_timeline.', {
@@ -107,14 +130,16 @@ export function createServer({ workspace }) {
     endSec: z.number().positive().optional(),
   }, async ({ file: rel, count, startSec, endSec }) => {
     const { data, ...rest } = await videoFrames(file(rel), { count, startSec, endSec });
-    return image(data, { file: rel, ...rest });
+    const previewPath = await savePreview(`frames-${path.parse(rel).name}`, data);
+    return image(data, { file: rel, previewPath, ...rest });
   });
 
   raw('analyze_audio', 'Hear a song, voice-over or the sound of a video by numbers: integrated loudness (LUFS), true peak, loudness range, silent stretches with times, and a waveform image. Use it to find dead air to trim, tracks that need normalising, and clipped masters.', {
     file: z.string(),
   }, async ({ file: rel }) => {
     const { data, ...rest } = await analyzeAudio(file(rel));
-    return image(data, { file: rel, ...rest });
+    const previewPath = await savePreview(`waveform-${path.parse(rel).name}`, data);
+    return image(data, { file: rel, previewPath, ...rest });
   });
 
   // ---- sort -------------------------------------------------------------

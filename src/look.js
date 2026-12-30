@@ -15,8 +15,20 @@ async function sharp() {
   return (await import('sharp')).default;
 }
 
+export const DEFAULT_THRESHOLDS = {
+  softRatio: 0.35,
+  softMinAbsolute: 30,
+  darkMean: 50,
+  shadowClipPct: 25,
+  brightMean: 205,
+  highlightClipPct: 20,
+  burstHashDist: 8,
+  burstColourDist: 14,
+};
+
 // Variance of the Laplacian over a greyscale buffer, per tile. Returns the global
-// value and the sharpest tile, which tracks the subject better than the global one.
+// value and the top-2 tile average, which tracks the subject better than global
+// while rejecting single-corner dust or highlight spikes.
 function laplacianStats(px, w, h) {
   const tileW = Math.floor(w / GRID);
   const tileH = Math.floor(h / GRID);
@@ -32,7 +44,8 @@ function laplacianStats(px, w, h) {
     }
   }
   const variance = (a) => (a.n ? a.sq / a.n - (a.sum / a.n) ** 2 : 0);
-  return { global: variance({ n, sum, sq }), peak: Math.max(...tiles.map(variance)) };
+  const tvs = tiles.map(variance).sort((a, b) => b - a);
+  return { global: variance({ n, sum, sq }), peak: tvs.length >= 2 ? (tvs[0] + tvs[1]) / 2 : (tvs[0] ?? 0) };
 }
 
 function exposureStats(px) {
@@ -71,8 +84,8 @@ function colourDistance(a, b) {
 }
 
 // Same burst: near-identical structure and near-identical colour.
-export function sameBurst(a, b) {
-  return hamming(a.hash, b.hash) <= 8 && colourDistance(a.colour, b.colour) <= 14;
+export function sameBurst(a, b, cfg = DEFAULT_THRESHOLDS) {
+  return hamming(a.hash, b.hash) <= (cfg.burstHashDist ?? 8) && colourDistance(a.colour, b.colour) <= (cfg.burstColourDist ?? 14);
 }
 
 export function hamming(a, b) {
@@ -86,9 +99,11 @@ export async function measurePhoto(abs) {
   const s = await sharp();
   const grey = s(abs, { failOn: 'none' }).rotate().greyscale().resize(SIDE, SIDE, { fit: 'inside', withoutEnlargement: true });
   const { data, info } = await grey.clone().raw().toBuffer({ resolveWithObject: true });
-  // Focus is measured on a contrast-stretched copy: a dark frame has weaker edges, and
-  // without this it would read as soft as well as dark.
-  const stretched = await grey.clone().normalise().raw().toBuffer();
+  // Focus is measured on a denoised, contrast-stretched copy: median(3) removes
+  // high-ISO sensor grain that fools the Laplacian, while normalise() keeps dark
+  // sharp frames from reading as soft.
+  const base = info.width >= 3 && info.height >= 3 ? grey.clone().median(3) : grey.clone();
+  const stretched = await base.normalise().raw().toBuffer();
   const lap = laplacianStats(stretched, info.width, info.height);
   return {
     sharpness: Math.round(lap.global),
@@ -101,7 +116,8 @@ export async function measurePhoto(abs) {
 
 // Measures every image in the given files, then judges each one against the rest of
 // the set, because "sharp enough" depends on the lens, the light and the subject.
-export async function assessPhotos(root, relFiles) {
+export async function assessPhotos(root, relFiles, thresholds = {}) {
+  const cfg = { ...DEFAULT_THRESHOLDS, ...thresholds };
   const rows = [];
   for (const rel of relFiles) {
     const abs = path.resolve(root, rel);
@@ -115,33 +131,40 @@ export async function assessPhotos(root, relFiles) {
     }
   }
   const ok = rows.filter((r) => !r.error);
-  const sorted = ok.map((r) => r.subjectSharpness).sort((a, b) => a - b);
-  const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
 
   // Group near-duplicates; the sharpest frame of each group is its pick.
   let group = 0;
   for (const r of ok) {
     if (r.similarGroup) continue;
-    const members = ok.filter((o) => !o.similarGroup && sameBurst(o, r));
+    const members = ok.filter((o) => !o.similarGroup && sameBurst(o, r, cfg));
     if (members.length < 2) continue;
     group++;
     const top = members.reduce((a, b) => (b.subjectSharpness > a.subjectSharpness ? b : a));
     for (const m of members) { m.similarGroup = group; m.bestInGroup = m === top; }
   }
 
+  // Pass 1: exposure flags first so clipped highlights do not skew the focus median.
   for (const r of ok) {
-    const flags = [];
-    const soft = ok.length >= 3 ? r.subjectSharpness < median * 0.4 : r.subjectSharpness < 40;
-    if (soft) flags.push('soft');
-    if (r.exposure.mean < 50 || r.exposure.shadowClipPct > 25) flags.push('dark');
-    if (r.exposure.mean > 205 || r.exposure.highlightClipPct > 15) flags.push('bright');
-    if (r.similarGroup && !r.bestInGroup) flags.push('duplicate');
-    r.flags = flags;
+    r.flags = [];
+    if (r.exposure.mean < cfg.darkMean || r.exposure.shadowClipPct > cfg.shadowClipPct) r.flags.push('dark');
+    if (r.exposure.mean > cfg.brightMean || r.exposure.highlightClipPct > cfg.highlightClipPct || (r.exposure.highlightClipPct > 15 && r.exposure.mean > 180)) {
+      r.flags.push('bright');
+    }
+  }
+  const exposed = ok.filter((r) => !r.flags.includes('dark') && !r.flags.includes('bright'));
+  const refPool = exposed.length ? exposed : ok;
+  const sorted = refPool.map((r) => r.subjectSharpness).sort((a, b) => a - b);
+  const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+
+  // Pass 2: relative focus and duplicate flags.
+  for (const r of ok) {
+    const soft = refPool.length >= 3 ? r.subjectSharpness < median * cfg.softRatio : r.subjectSharpness < cfg.softMinAbsolute;
+    if (soft) r.flags.unshift('soft');
+    if (r.similarGroup && !r.bestInGroup) r.flags.push('duplicate');
   }
   // Percentages are against the sharpest well-exposed frame: sensor noise in a dark frame
   // reads as detail and would otherwise set the bar.
-  const exposed = ok.filter((r) => !r.flags.includes('dark') && !r.flags.includes('bright'));
-  const best = Math.max(1, ...(exposed.length ? exposed : ok).map((r) => r.subjectSharpness));
+  const best = Math.max(1, ...refPool.map((r) => r.subjectSharpness));
   for (const r of ok) r.relativeSharpness = +Math.min(1, r.subjectSharpness / best).toFixed(2);
   // Rank is a keep order: clean frames first, then flagged ones, sharpest first within each.
   ok.sort((a, b) => a.flags.length - b.flags.length || b.subjectSharpness - a.subjectSharpness);

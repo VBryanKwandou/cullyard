@@ -41,7 +41,7 @@
         <div class="row head"><span>Area</span><span>Result</span></div>
         <div class="row"><span>MCP tools</span><span>30 tools over stdio in 5 groups: Read (4), Look and hear (5), Sort (7), Edit (11), Prove (3)</span></div>
         <div class="row"><span>File kinds</span><span>10 kinds: image, raw, video, audio, pdf, document, archive, design, code, other. Unknown extensions are listed, never refused</span></div>
-        <div class="row"><span>Automated tests</span><span>29 of 29 pass with <code>npm test</code> (Node 24, Windows 11)</span></div>
+        <div class="row"><span>Automated tests</span><span>32 of 32 pass with <code>npm test</code> (Node 24, Windows 11)</span></div>
         <div class="row"><span>Photo checks</span><span>In the recorded run, all three planted defects were found by measurement: 1 soft, 1 dark, 1 burst duplicate</span></div>
         <div class="row"><span>Media and PDF edits</span><span>4 real edits produced and hashed: watermarked PDF, normalized MP3, 4:5 WebP copy, and a 9.54 s timeline MP4</span></div>
         <div class="row"><span>Recorded agent run</span><span>13 of 14 sample files sorted across 5 lanes; <code>notes.md</code> moved then undone; sealed with 22 log entries</span></div>
@@ -75,6 +75,9 @@
 ✔ look: assess flags soft and dark frames, groups a burst and keeps its sharpest frame
 ✔ look: same framing in different light is not a burst
 ✔ look: contact sheet numbers each frame and caps at 16
+✔ look: high-ISO grain on a blurred frame still reads soft
+✔ look: overexposed frame does not skew focus median for clean frames
+✔ look: custom thresholds override dark flag for deliberate low-key shoots
 ✔ mcp: stdio server lists tools and sorts a file end to end
 ✔ video_frames: samples frames with timestamps into one grid image
 ✔ analyze_audio: loudness, peak and the silent tail of a clip
@@ -82,8 +85,8 @@
 ✔ edit_audio: normalises a quiet track close to the target loudness
 ✔ convert_media and export_frame: gif, mp3 and a still
 ✔ render_timeline: clip, photo and title joined with crossfades and a ducked music bed
-ℹ tests 29
-ℹ pass 29
+ℹ tests 32
+ℹ pass 32
 ℹ fail 0</code></pre>
     </section>
 
@@ -91,7 +94,9 @@
       <h2>Media checks</h2>
       <p>File metadata cannot tell a sharp frame from a blurred one, a black video intro from usable footage, or dead air from a balanced master. Cullyard sends visual and numeric evidence over MCP:</p>
       <ul class="doc-list">
-        <li><b>Photos.</b> <code>contact_sheet</code> returns up to 16 photos as a numbered JPEG grid; <code>preview_image</code> returns one photo up to 1024 px. <code>assess_photos</code> measures Laplacian variance per tile on a contrast-stretched greyscale copy (so sharp subjects on blurred backgrounds read sharp and dark frames are not misclassified as soft), exposure clipping, and bursts matched by both 64-bit dHash and a 3×3 colour print.</li>
+        <li><b>Photos.</b> <code>contact_sheet</code> returns up to 16 photos as a numbered JPEG grid; <code>preview_image</code> returns one photo up to 1024 px. <code>assess_photos</code> applies <code>median(3)</code> denoising before contrast stretching, measures the top-2 tile average on a 4×4 grid, derives the focus median from well-exposed frames only, uses a 20% highlight-clip threshold, matches bursts by both 64-bit dHash and a 3×3 colour print, and accepts optional per-call <code>thresholds</code> overrides.</li>
+        <li><b>Real-camera calibration.</b> Tested against 6 real Wikimedia Commons Quality/Portrait camera JPEGs plus 6 derived failure modes (blue relight, blown highlights, dark sharp, handheld burst, high-ISO noisy blur, plain blur; 12 images total, median <code>964</code>). All 7 clean frames reported zero flags (<code>relight_blue</code> stayed ungrouped); all 5 defect frames were caught accurately (<code>bright</code>, <code>dark</code>, <code>duplicate</code>, noisy blur <code>rel=0.06</code> as <code>soft+duplicate</code>, plain blur <code>rel=0.04</code> as <code>soft+duplicate</code>).</li>
+        <li><b>Antigravity MCP image verification.</b> Run blind via <code>agy --print</code> against two generated JPEGs containing hidden text and colours (<code>mystery-a.jpg</code>: yellow, red circle, <code>742</code>; <code>mystery-b.jpg</code>: blue, <code>318</code>) with <code>read_file</code> and shell disabled. Antigravity read <code>yellow / 742</code> and <code>blue / 318</code> directly from <code>contact_sheet</code> inline pixels, while reporting that <code>preview_image</code> was offloaded to a resource path without an inline image block in that response. All four visual tools now also write <code>.cullyard/previews/&lt;name&gt;.jpg</code> and return <code>previewPath</code> as a fallback.</li>
         <li><b>Video.</b> <code>video_frames</code> samples up to 16 evenly spaced frames with timestamps into one grid image so the agent spots black intros, shaky takes and trim points, and checks rendered films afterwards.</li>
         <li><b>Audio.</b> <code>analyze_audio</code> runs EBU R128 loudness and silence detection and returns a waveform image. In the recorded run it measured <code>Studio Demo - Night Ferry.mp3</code> at <code>-45.2 LUFS</code> with <code>2 s</code> of leading silence.</li>
         <li><b>Documents.</b> <code>read_document</code> extracts text from PDFs, Word (<code>.docx</code>) and text or code files. In the recorded run it identified <code>scan-0193.pdf</code> as <code>INVOICE 2026-114</code> for Harbor Hotel.</li>
@@ -159,9 +164,9 @@
     <section id="limits" class="doc-sec">
       <h2>Limits</h2>
       <ul class="doc-list">
-        <li>Photo thresholds were tuned on generated test images, not on a real shoot yet. Treat flags as hints and inspect the contact sheet.</li>
+        <li>Photo defaults are calibrated on real Wikimedia Commons camera photos plus defect variants; deliberate low-key or high-key shoots can pass custom <code>thresholds</code> overrides and inspect <code>contact_sheet</code>.</li>
         <li>A shallow-focus portrait or deliberate low-key shot can be a keeper with flagged numbers; measurements cannot judge intent.</li>
-        <li>Image results were verified with the MCP SDK client and work in Claude Code; Antigravity image rendering was not tested.</li>
+        <li>In blind testing with Antigravity (<code>agy --print</code>), <code>contact_sheet</code> delivered inline images directly while <code>preview_image</code> was offloaded to a resource path. All visual tools also save <code>.cullyard/previews/&lt;name&gt;.jpg</code> and return <code>previewPath</code>.</li>
         <li><code>trim_media</code> uses stream copy, so cuts land on the nearest keyframe. Use <code>edit_video</code> for frame-exact cuts.</li>
         <li>The timeline renderer is single-track with transitions and ducked music — no multi-track compositing, keyframe animation curves or colour LUTs.</li>
         <li>RAW previews depend on what the bundled decoder supports; some camera formats report size and kind only.</li>

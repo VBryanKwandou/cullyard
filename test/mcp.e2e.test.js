@@ -38,11 +38,17 @@ test('mcp: stdio server lists tools and sorts a file end to end', async () => {
     assert.equal(preview.content[0].type, 'image');
     assert.equal(preview.content[0].mimeType, 'image/jpeg');
     assert.ok(Buffer.from(preview.content[0].data, 'base64').length > 100);
-    assert.ok('subjectSharpness' in JSON.parse(preview.content[1].text));
+    const previewMeta = JSON.parse(preview.content[1].text);
+    assert.ok('subjectSharpness' in previewMeta);
+    assert.match(previewMeta.previewPath, /^\.cullyard[\\/]previews[\\/]/);
+    await fs.access(path.join(root, previewMeta.previewPath));
 
     const sheet = await client.callTool({ name: 'contact_sheet', arguments: {} });
     assert.equal(sheet.content[0].type, 'image');
-    assert.deepEqual(JSON.parse(sheet.content[1].text).legend, [{ n: 1, file: 'shot.png' }]);
+    const sheetMeta = JSON.parse(sheet.content[1].text);
+    assert.deepEqual(sheetMeta.legend, [{ n: 1, file: 'shot.png' }]);
+    assert.match(sheetMeta.previewPath, /^\.cullyard[\\/]previews[\\/]/);
+    await fs.access(path.join(root, sheetMeta.previewPath));
 
     const moved = await client.callTool({ name: 'move_to_lane', arguments: { file: 'shot.png', lane: 'Picks', reason: 'only frame' } });
     assert.equal(moved.isError, undefined);

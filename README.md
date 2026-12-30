@@ -30,14 +30,14 @@ Claude Code:
 claude mcp add cullyard -- npx -y github:VBryanKwandou/cullyard "D:\Shoots\Bali"
 ```
 
-Antigravity, Cursor, Claude Desktop or any client that reads an `mcpServers` block:
+Antigravity (`~/.gemini/config/mcp_config.json`, or `agy mcp add cullyard cmd.exe /d /c npx -y github:VBryanKwandou/cullyard "D:\Shoots\Bali"`), Cursor, Claude Desktop or any client that reads an `mcpServers` block:
 
 ```json
 {
   "mcpServers": {
     "cullyard": {
-      "command": "npx",
-      "args": ["-y", "github:VBryanKwandou/cullyard", "D:\\Shoots\\Bali"]
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "npx", "-y", "github:VBryanKwandou/cullyard", "D:\\Shoots\\Bali"]
     }
   }
 }
@@ -62,11 +62,11 @@ To seal runs on devnet, set `CULLYARD_KEYPAIR` to the path of a devnet keypair J
 
 | Tool | What it does |
 | --- | --- |
-| `assess_photos` | Measures subject sharpness (4x4 tile peak on a normalised copy), exposure, clipping and bursts; ranks the set |
-| `contact_sheet` | Returns up to 16 photos as one numbered JPEG grid image with legend and paging |
-| `preview_image` | Returns one photo as an image (up to 1024 px) plus its measured quality |
-| `video_frames` | Samples up to 16 frames across a video range as a numbered grid with timestamps |
-| `analyze_audio` | Measures EBU R128 loudness (LUFS), true peak, loudness range, silent stretches, and returns a waveform image |
+| `assess_photos` | Measures subject sharpness (median-denoised top-2 tile peak on a normalised copy), exposure, clipping and bursts relative to well-exposed frames; accepts optional `thresholds` overrides |
+| `contact_sheet` | Returns up to 16 photos as one numbered JPEG grid image with legend, paging and `previewPath` |
+| `preview_image` | Returns one photo as an image (up to 1024 px) plus its measured quality and `previewPath` |
+| `video_frames` | Samples up to 16 frames across a video range as a numbered grid with timestamps and `previewPath` |
+| `analyze_audio` | Measures EBU R128 loudness (LUFS), true peak, loudness range, silent stretches, and returns a waveform image with `previewPath` |
 
 ### Sort (7)
 
@@ -110,7 +110,7 @@ Rules the server enforces: paths outside the workspace are refused, moves and re
 
 Metadata alone cannot tell a sharp frame from a blurred one, spot a black video intro, or catch dead air at the start of a song.
 
-- **Photos.** `contact_sheet` and `preview_image` return real MCP image blocks so a vision model inspects pixels directly. `assess_photos` measures Laplacian variance per tile on a contrast-stretched greyscale copy (so a sharp subject on a soft background stays sharp and dark frames are not misclassified as soft), exposure clipping, and bursts matched by both 64-bit dHash and a 3x3 colour print. Results live in `.cullyard/quality.json` and show on every card in the desk.
+- **Photos.** `contact_sheet` and `preview_image` return real MCP image blocks (and also save a JPEG fallback under `.cullyard/previews/` returned as `previewPath`). `assess_photos` runs a `3x3` median denoise before contrast stretching so high-ISO sensor grain on blurred frames does not inflate focus scores, takes the top-2 tile average on a 4x4 grid (so sharp subjects on blurred backgrounds read sharp while single-corner spikes do not dominate), computes the focus median from well-exposed frames only, and matches bursts by both 64-bit dHash and a 3x3 colour print. Pass optional `thresholds` for low-key, high-key or heavy-grain shoots. Results live in `.cullyard/quality.json` and show on every card in the desk.
 - **Video.** `video_frames` samples evenly spaced frames with timestamps into a single grid image so the agent spots black intros, shaky takes and trim points before editing or rendering, and checks the final cut afterwards.
 - **Audio.** `analyze_audio` runs EBU R128 loudness and silence detection and renders a waveform image so the agent can trim dead air and normalise quiet or clipped tracks.
 - **Documents.** `read_document` extracts text from PDFs, `.docx` and text/code files so contracts, invoices and notes are sorted by content rather than filename.
@@ -143,7 +143,7 @@ cullyard:v1 log=<sha256> entries=<count>
 npm test
 ```
 
-Twenty-nine tests in `node:test` cover file kinds, scanning, lanes (including Windows reserved names), path traversal, no-overwrite moves, resizing, video probing, desk uploads, byte-range streaming, `nosniff` headers, undo, document reading, PDF merging/watermarking/image-to-PDF, grouping, batch moves, pattern renaming, photo measurement and contact sheets, video frames, audio analysis and loudness normalization, video editing, media conversion, timeline rendering with captions and ducked music, seal digesting, and a full 30-tool MCP stdio round trip.
+Thirty-two tests in `node:test` cover file kinds, scanning, lanes (including Windows reserved names), path traversal, no-overwrite moves, resizing, video probing, desk uploads, byte-range streaming, `nosniff` headers, undo, document reading, PDF merging/watermarking/image-to-PDF, grouping, batch moves, pattern renaming, photo measurement (including high-ISO noisy blur, overexposed median isolation, custom `thresholds` overrides) and contact sheets, `previewPath` outputs, video frames, audio analysis and loudness normalization, video editing, media conversion, timeline rendering with captions and ducked music, seal digesting, and a full 30-tool MCP stdio round trip.
 
 ## Layout
 
@@ -161,8 +161,8 @@ video/      marketing video
 
 ## What it does not do yet
 
-- The photo thresholds were tuned on generated test images, not yet on a real shoot. Treat flags as hints and inspect the contact sheet.
-- Image tools require an MCP client that displays image results to the model. Claude Code does; Antigravity was not tested yet.
+- Photo defaults were calibrated against 6 real Wikimedia Commons Quality/Portrait camera photos (plus derived blur, high-ISO noisy blur, dark, bright, burst and relight variants); deliberate low-key or high-key shoots may still need per-call `thresholds` overrides and visual inspection of `contact_sheet`.
+- In live blind testing with Antigravity (`agy --print`), `contact_sheet` delivered inline pixels accurately; `preview_image` was offloaded to a resource path without an inline image block in that response. All four visual tools also write `.cullyard/previews/<name>.jpg` and return `previewPath` as a fallback.
 - The timeline renderer is single-track with transitions and a ducked music bed; it does not have multi-track compositing, keyframe animation curves or colour LUTs.
 - Seals use Solana devnet only.
 

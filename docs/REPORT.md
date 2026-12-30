@@ -8,7 +8,7 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 | --- | --- |
 | MCP tools | 30 tools over stdio in 5 groups: Read (4), Look and hear (5), Sort (7), Edit (11), Prove (3) |
 | File kinds | 10 kinds; unknown extensions are listed as `other`, never refused |
-| Automated tests | 29 of 29 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
+| Automated tests | 32 of 32 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
 | Photo checks | In the recorded run, all three planted defects were found by measurement: 1 soft, 1 dark, 1 burst duplicate |
 | Media and PDF edits | Watermarked PDF (`client-contract-edit.pdf`), normalized MP3 (`-14 LUFS`), 4:5 WebP copy, and a 9.54 s timeline MP4 (`Harbor highlight.mp4`) |
 | Recorded agent run | 13 of 14 files sorted across 5 lanes; `notes.md` moved then undone; sealed with 22 log entries ([agent-transcript.txt](agent-transcript.txt)) |
@@ -17,7 +17,9 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 
 ## Media checks
 
-- `contact_sheet` and `preview_image` return MCP image blocks for direct inspection. `assess_photos` measures Laplacian variance per 4x4 tile on a contrast-stretched greyscale copy, exposure clipping, and bursts matched by both 64-bit dHash and a 3x3 colour print.
+- `contact_sheet` and `preview_image` return MCP image blocks for direct inspection (plus a `.cullyard/previews/<name>.jpg` fallback via `previewPath`). `assess_photos` runs `median(3)` denoising before contrast stretching, measures the top-2 tile average on a 4x4 grid, derives the focus median from well-exposed frames only, uses a 20% highlight-clip threshold, matches bursts by both 64-bit dHash and a 3x3 colour print, and accepts optional per-call `thresholds` overrides.
+- Real-camera calibration: 6 real Wikimedia Commons Quality/Portrait JPEGs + 6 derived test variants (12 images, median `964`). All 7 clean frames returned zero flags (`relight_blue` ungrouped); all 5 defects were caught (`bright`, `dark`, `duplicate`, high-ISO noisy blur `rel=0.06` as `soft+duplicate`, plain blur `rel=0.04` as `soft+duplicate`).
+- Antigravity MCP image check (blind `agy --print` test with `read_file` and shell disabled): `contact_sheet` delivered inline pixels directly (`yellow / 742`, `blue / 318`); `preview_image` was offloaded to a resource path without an inline image block in that response.
 - `video_frames` samples up to 16 timestamped frames into a grid image to spot black intros, pick trim points, and verify rendered films.
 - `analyze_audio` measures EBU R128 loudness (LUFS), true peak, loudness range and silences, and returns a waveform image (`Studio Demo - Night Ferry.mp3` measured `-45.2 LUFS` with `2 s` leading silence).
 - `read_document` extracts text from PDFs, `.docx` and text/code files (`scan-0193.pdf` read as `INVOICE 2026-114` for Harbor Hotel).
@@ -61,13 +63,14 @@ The desk header shows only the workspace folder name, so no local path appears.
 ## Media
 
 - Walkthrough of the recorded 0.3.0 run: `web/media/walkthrough.mp4` (63 frames, 1440 x 860)
-- Product film: `video/cullyard-marketing.mp4` (51 s, 1920 x 1080, no sound; captured from 0.1.0)
-- Pitch deck: `pitch/cullyard-pitch.pdf` (copy in `web/files/cullyard-pitch.pdf`)
+- Product film: `video/cullyard-marketing.mp4` (54.3 s, 1920 x 1080, no sound; rebuilt from 0.3.0 slides, contact sheet, and live desk walkthrough)
+- Pitch deck: `pitch/cullyard-pitch.pdf` (copy in `web/files/cullyard-pitch.pdf`) and 8 PNG slides in `pitch/slides/`
+- Poster and social card: `web/media/marketing-poster.jpg` (1280 x 720) and `web/img/og.png` (1200 x 630)
 
 ## Limits
 
-- Photo thresholds were tuned on generated test images, not on a real shoot yet.
-- Image results work in Claude Code; Antigravity was not tested.
+- Photo defaults are calibrated on Wikimedia Commons camera photos plus defect variants; deliberate low-key or high-key shoots can pass custom `thresholds` overrides.
+- In blind testing with Antigravity (`agy --print`), `contact_sheet` rendered inline pixels while `preview_image` was offloaded to a resource path; all visual tools also return `previewPath` under `.cullyard/previews/`.
 - `trim_media` uses stream copy (nearest keyframe); use `edit_video` for frame-exact cuts.
 - Timeline rendering is single-track with transitions and ducked music (no multi-track compositing, keyframe curves or colour LUTs).
 - Some RAW formats show only kind and size, depending on the bundled decoder.

@@ -117,3 +117,55 @@ test('look: contact sheet numbers each frame and caps at 16', async () => {
   assert.equal(meta.width, 4 * 256);
   assert.equal(meta.height, 4 * (192 + 26));
 });
+
+test('look: high-ISO grain on a blurred frame still reads soft', async () => {
+  const ws = await workspace();
+  // Coherent multi-pixel edges stand in for real camera subjects; single-pixel grain on blur is high-ISO noise.
+  async function edged(seed) {
+    const r = rng(seed);
+    const rects = Array.from({ length: 80 }, () => {
+      const x = Math.floor(r() * 540);
+      const y = Math.floor(r() * 340);
+      const w = 12 + Math.floor(r() * 50);
+      const h = 12 + Math.floor(r() * 50);
+      const c = 30 + Math.floor(r() * 200);
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${c},${c},${c})"/>`;
+    }).join('');
+    return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="100%" height="100%" fill="#808080"/>${rects}</svg>`));
+  }
+  await (await edged(30)).jpeg({ quality: 92 }).toFile(path.join(ws, 'clean1.jpg'));
+  await (await edged(31)).jpeg({ quality: 92 }).toFile(path.join(ws, 'clean2.jpg'));
+  await (await edged(32)).jpeg({ quality: 92 }).toFile(path.join(ws, 'clean3.jpg'));
+  const { data: rawS, info } = await (await edged(33)).blur(5).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const r = rng(909);
+  for (let i = 0; i < rawS.length; i++) rawS[i] = Math.max(0, Math.min(255, Math.round(rawS[i] + (r() - 0.5) * 44)));
+  await sharp(rawS, { raw: { width: info.width, height: info.height, channels: info.channels } }).jpeg({ quality: 85 }).toFile(path.join(ws, 'noisy-blur.jpg'));
+
+  const res = await assessPhotos(ws, ['clean1.jpg', 'clean2.jpg', 'clean3.jpg', 'noisy-blur.jpg']);
+  const by = Object.fromEntries(res.photos.map((p) => [p.file, p]));
+  assert.ok(by['noisy-blur.jpg'].flags.includes('soft'), `expected soft on noisy-blur, got ${JSON.stringify(by['noisy-blur.jpg'])}`);
+  assert.ok(!by['clean1.jpg'].flags.includes('soft'));
+});
+
+test('look: overexposed frame does not skew focus median for clean frames', async () => {
+  const ws = await workspace();
+  await (await scene(40)).jpeg({ quality: 92 }).toFile(path.join(ws, 'ok1.jpg'));
+  await (await scene(41)).jpeg({ quality: 92 }).toFile(path.join(ws, 'ok2.jpg'));
+  await (await scene(42)).linear(2.6, 80).jpeg({ quality: 92 }).toFile(path.join(ws, 'blown.jpg'));
+
+  const res = await assessPhotos(ws, ['ok1.jpg', 'ok2.jpg', 'blown.jpg']);
+  const by = Object.fromEntries(res.photos.map((p) => [p.file, p]));
+  assert.ok(by['blown.jpg'].flags.includes('bright'));
+  assert.ok(!by['ok1.jpg'].flags.includes('soft'));
+  assert.ok(!by['ok2.jpg'].flags.includes('soft'));
+  assert.ok(res.medianSubjectSharpness <= Math.max(by['ok1.jpg'].subjectSharpness, by['ok2.jpg'].subjectSharpness));
+});
+
+test('look: custom thresholds override dark flag for deliberate low-key shoots', async () => {
+  const ws = await workspace();
+  await (await scene(50)).linear(0.15, 0).jpeg({ quality: 92 }).toFile(path.join(ws, 'lowkey.jpg'));
+  const def = await assessPhotos(ws, ['lowkey.jpg']);
+  assert.ok(def.photos[0].flags.includes('dark'));
+  const custom = await assessPhotos(ws, ['lowkey.jpg'], { darkMean: 10, shadowClipPct: 95 });
+  assert.ok(!custom.photos[0].flags.includes('dark'));
+});

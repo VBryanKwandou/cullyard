@@ -52,7 +52,7 @@
         <dl class="facts">
           <div><dt data-i18n="facts.kinds">File kinds</dt><dd class="num">10</dd></div>
           <div><dt data-i18n="facts.tools">MCP tools</dt><dd class="num">30</dd></div>
-          <div><dt data-i18n="facts.tests">Tests passing</dt><dd class="num" id="tests-count">29/29</dd></div>
+          <div><dt data-i18n="facts.tests">Tests passing</dt><dd class="num" id="tests-count">32/32</dd></div>
         </dl>
       </div>
 
@@ -218,12 +218,11 @@
           <button class="copy" type="button" data-i18n="install.copy">Copy</button>
         </div>
         <div class="panel" role="tabpanel" id="p-ag" aria-labelledby="t-ag" hidden>
-          <pre><code>// mcp_config.json
-{
+          <pre><code>{
   "mcpServers": {
     "cullyard": {
-      "command": "npx",
-      "args": ["-y", "github:VBryanKwandou/cullyard", "D:\\Shoots\\Bali"]
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "npx", "-y", "github:VBryanKwandou/cullyard", "D:\\Shoots\\Bali"]
     }
   }
 }</code></pre>
@@ -241,11 +240,11 @@ node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code
 
     <section class="wrap section" id="kit">
       <h2 class="h2" data-i18n="kit.title">Media kit</h2>
-      <p class="body narrow" data-i18n="kit.p">The report, transcript, pitch deck and proof come from the 0.3.0 recorded run above. The product film was made from an earlier 0.1.0 run.</p>
+      <p class="body narrow" data-i18n="kit.p">Every asset below — product film, walkthrough, contact sheet, pitch deck, transcript and devnet proof — was built from the 0.3.0 release.</p>
       <div class="kit">
         <figure class="kit-video reveal">
           <video src="/media/cullyard-marketing.mp4" poster="/media/marketing-poster.jpg" controls muted playsinline preload="none"></video>
-          <figcaption data-i18n="kit.vcap">Product film, 51 seconds, 1920 × 1080, no sound.</figcaption>
+          <figcaption data-i18n="kit.vcap">Product film, 54 seconds, 1920 × 1080, no sound.</figcaption>
         </figure>
         <ul class="kit-list reveal">
           <li><a href="/report.html"><b data-i18n="kit.report">Build report</b><span data-i18n="kit.reportd">What was built, how it was checked, screenshots and limits.</span></a></li>
@@ -259,8 +258,8 @@ node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code
     <section class="wrap section limits">
       <h2 class="h2" data-i18n="lim.title">What it does not do, yet</h2>
       <ul class="lim-list">
-        <li data-i18n="lim.1">Photo thresholds were tuned on generated test images, not yet on a real shoot. Flags are hints; the agent should still look at the contact sheet.</li>
-        <li data-i18n="lim.4">Image tools need a client that shows image results to the model. Claude Code does; Antigravity was not tested yet.</li>
+        <li data-i18n="lim.1">Photo defaults are calibrated on real Wikimedia Commons camera photos plus defect variants; low-key or high-key shoots can pass custom thresholds overrides.</li>
+        <li data-i18n="lim.4">Tested blind in Antigravity: contact_sheet returned inline images directly, while preview_image was offloaded to a resource path. All visual tools also save a previewPath JPEG fallback.</li>
         <li data-i18n="lim.2">The timeline renderer is single-track with transitions and a ducked music bed — no multi-track compositing, keyframe curves or colour LUTs.</li>
         <li data-i18n="lim.3">Seals use devnet. A mainnet option waits until someone asks for it with a real workflow.</li>
       </ul>

@@ -80,14 +80,14 @@
 
 <section class="slide">
   <p class="kicker">How it works</p>
-  <h2>30 MCP tools. One folder. No upload.</h2>
-  <table>
-    <tr><th style="width:200px">Group</th><th style="width:650px">Tools</th><th>What happens</th></tr>
-    <tr><td>Read (4)</td><td class="mono">scan_workspace · describe_file · read_document · list_kinds</td><td>EXIF, music tags, video specs, PDF and Word text</td></tr>
-    <tr><td>Look &amp; hear (5)</td><td class="mono">assess_photos · contact_sheet · preview_image · video_frames · analyze_audio</td><td>Sees photos &amp; video grids; measures LUFS &amp; silences</td></tr>
-    <tr><td>Sort (7)</td><td class="mono">list_lanes · create_lane · move_to_lane · group_files · move_many · rename_files · undo</td><td>Batch sorting, tag renaming, 500-step undo stack</td></tr>
-    <tr><td>Edit (11)</td><td class="mono">resize_image · edit_image · trim_media · edit_video · edit_audio · convert_media · export_frame · render_timeline · merge_pdfs · edit_pdf · images_to_pdf</td><td>Hashed copies, loudness normalization, PDF watermarks, timeline films</td></tr>
-    <tr><td>Prove (3)</td><td class="mono">log_digest · seal_run · verify_seal</td><td>SHA-256 of moves &amp; edit outputs sealed on devnet</td></tr>
+  <h2 style="margin-bottom:32px">30 MCP tools. One folder. No upload.</h2>
+  <table style="font-size:22px">
+    <tr><th style="width:185px;padding:12px 14px">Group</th><th style="width:740px;padding:12px 14px">Tools</th><th style="padding:12px 14px">What happens</th></tr>
+    <tr><td style="padding:14px">Read (4)</td><td class="mono" style="padding:14px">scan_workspace · describe_file · read_document · list_kinds</td><td style="padding:14px">EXIF, music tags, video specs, PDF and Word text</td></tr>
+    <tr><td style="padding:14px">Look &amp; hear (5)</td><td class="mono" style="padding:14px">assess_photos · contact_sheet · preview_image · video_frames · analyze_audio</td><td style="padding:14px">Sees photos &amp; video grids; measures LUFS &amp; silences</td></tr>
+    <tr><td style="padding:14px">Sort (7)</td><td class="mono" style="padding:14px">list_lanes · create_lane · move_to_lane · group_files · move_many · rename_files · undo</td><td style="padding:14px">Batch sorting, tag renaming, 500-step undo stack</td></tr>
+    <tr><td style="padding:14px">Edit (11)</td><td class="mono" style="padding:14px">resize_image · edit_image · trim_media · edit_video · edit_audio · convert_media · export_frame · render_timeline · merge_pdfs · edit_pdf · images_to_pdf</td><td style="padding:14px">Hashed copies, loudness normalization, PDF watermarks, timeline films</td></tr>
+    <tr><td style="padding:14px">Prove (3)</td><td class="mono" style="padding:14px">log_digest · seal_run · verify_seal</td><td style="padding:14px">SHA-256 of moves &amp; edit outputs sealed on devnet</td></tr>
   </table>
   <div class="foot"><span>Cullyard</span><span>04</span></div>
 </section>
@@ -111,7 +111,7 @@
     <div class="stat"><div class="big">13</div><p>of 14 files sorted across 5 lanes; notes.md moved then undone</p></div>
     <div class="stat"><div class="big">4</div><p>real edits hashed: PDF, MP3, WebP, 9.54 s MP4</p></div>
     <div class="stat"><div class="big">3/3</div><p>planted photo defects caught by measurement</p></div>
-    <div class="stat"><div class="big">29/29</div><p>automated tests passing with node:test</p></div>
+    <div class="stat"><div class="big">32/32</div><p>automated tests passing with node:test</p></div>
   </div>
   <div class="foot"><span>scripts/demo-agent.mjs drives the real stdio server</span><span>06</span></div>
 </section>
@@ -134,8 +134,8 @@
   <p class="kicker">Next</p>
   <h2>From a local desk to the client hand-off.</h2>
   <div class="grid3">
-    <div class="card"><div class="n">Now · 0.3.0</div><h3>Full local MVP</h3><p>30 tools, live viewer &amp; job progress, 500-step undo, timeline renderer, English &amp; Indonesian, devnet seals.</p></div>
-    <div class="card"><div class="n">Next</div><h3>Real-shoot calibration</h3><p>Tune photo thresholds on real camera shoots, verify Antigravity image rendering, and add client hand-off pages.</p></div>
+    <div class="card"><div class="n">Now · 0.3.0</div><h3>Calibrated local MVP</h3><p>30 tools, real-camera focus calibration, Antigravity image verification, timeline renderer, undo, and devnet seals.</p></div>
+    <div class="card"><div class="n">Next</div><h3>Client hand-off page</h3><p>Shareable proof view where clients review selects, watch cuts and verify the devnet seal without a wallet.</p></div>
     <div class="card"><div class="n">Later</div><h3>Studio workflow</h3><p>Shared team lanes, multi-track compositing, LUT presets and optional mainnet seals when workflows demand it.</p></div>
   </div>
   <div class="foot"><span>github.com/VBryanKwandou/cullyard</span><span>08</span></div>
