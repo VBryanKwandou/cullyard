@@ -20,6 +20,11 @@ test('desk: serves the UI', async () => {
     const res = await fetch(base + '/');
     assert.equal(res.status, 200);
     assert.match(await res.text(), /Cullyard Desk/);
+    const res2 = await fetch(base + '/');
+    const html = await res2.text();
+    assert.ok(html.includes('pane-inspector'), 'missing pane-inspector');
+    assert.ok(html.includes('viewer-meta'), 'missing viewer-meta');
+    assert.ok(html.includes('viewer-download'), 'missing viewer-download');
   });
 });
 
@@ -137,6 +142,64 @@ test('desk: /api/thumb generates and caches <=160px JPEG thumbnails with nosniff
     assert.equal(headThumb.headers.get('content-type'), 'image/jpeg');
     assert.equal(headThumb.headers.get('x-content-type-options'), 'nosniff');
     assert.equal((await fetch(`${base}/api/thumb?path=../secret.jpg`)).status, 403);
+
+    const res320 = await fetch(`${base}/api/thumb?path=big.jpg&size=320`);
+    assert.equal(res320.status, 200);
+    const meta320 = await sharp(Buffer.from(await res320.arrayBuffer())).metadata();
+    assert.ok(meta320.width <= 320 && meta320.height <= 320, `${meta320.width}x${meta320.height}`);
+  });
+});
+
+test('desk: /api/file?download=1, /api/preview, and /api/meta work with nosniff and traversal checks', async () => {
+  const sharp = (await import('sharp')).default;
+  await withDesk(async ({ root, base }) => {
+    const imgPath = path.join(root, 'big.jpg');
+    await sharp({ create: { width: 800, height: 600, channels: 3, background: '#4a7a5a' } }).jpeg({ quality: 90 }).toFile(imgPath);
+    const diskBytes = await fs.readFile(imgPath);
+    const diskHash = createHash('sha256').update(diskBytes).digest('hex');
+
+    const dlGet = await fetch(`${base}/api/file?path=big.jpg&download=1`);
+    assert.equal(dlGet.status, 200);
+    assert.equal(dlGet.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(dlGet.headers.get('content-disposition') ?? '', /^attachment; filename="big\.jpg"/);
+    const dlBuf = Buffer.from(await dlGet.arrayBuffer());
+    assert.deepEqual(dlBuf, diskBytes);
+
+    const dlHead = await fetch(`${base}/api/file?path=big.jpg&download=1`, { method: 'HEAD' });
+    assert.equal(dlHead.status, 200);
+    assert.match(dlHead.headers.get('content-disposition') ?? '', /^attachment; filename="big\.jpg"/);
+    assert.equal(Number(dlHead.headers.get('content-length')), diskBytes.length);
+    assert.equal((await fetch(`${base}/api/file?path=../secret.jpg&download=1`)).status, 403);
+
+    const prevGet = await fetch(`${base}/api/preview?path=big.jpg&size=512`);
+    assert.equal(prevGet.status, 200);
+    assert.equal(prevGet.headers.get('content-type'), 'image/jpeg');
+    assert.equal(prevGet.headers.get('x-content-type-options'), 'nosniff');
+    const prevMeta = await sharp(Buffer.from(await prevGet.arrayBuffer())).metadata();
+    assert.ok(prevMeta.width <= 512 && prevMeta.height <= 512, `${prevMeta.width}x${prevMeta.height}`);
+    const prevFiles = await fs.readdir(path.join(root, '.cullyard', 'previews-web'));
+    assert.equal(prevFiles.length, 1);
+
+    const prevHead = await fetch(`${base}/api/preview?path=big.jpg&size=512`, { method: 'HEAD' });
+    assert.equal(prevHead.status, 200);
+    assert.equal(prevHead.headers.get('content-type'), 'image/jpeg');
+    assert.equal((await fetch(`${base}/api/preview?path=../secret.jpg`)).status, 403);
+    assert.equal((await fetch(`${base}/api/preview?path=missing.jpg`)).status, 404);
+
+    const metaRes = await fetch(`${base}/api/meta?path=big.jpg`);
+    assert.equal(metaRes.status, 200);
+    assert.equal(metaRes.headers.get('x-content-type-options'), 'nosniff');
+    const meta = await metaRes.json();
+    assert.equal(meta.width, 800);
+    assert.equal(meta.height, 600);
+    assert.equal(meta.megapixels, 0.48);
+    assert.equal(meta.aspectRatio, '4:3');
+    assert.equal(meta.sha256, diskHash);
+    assert.equal(typeof meta.measured?.sharpness, 'number');
+    assert.equal(typeof meta.measured?.exposure?.mean, 'number');
+    assert.equal(typeof meta.exif, 'object');
+    assert.equal((await fetch(`${base}/api/meta?path=../secret.jpg`)).status, 403);
+    assert.equal((await fetch(`${base}/api/meta?path=missing.jpg`)).status, 404);
   });
 });
 

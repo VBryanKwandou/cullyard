@@ -53,7 +53,7 @@ CLI flags supported by `bin/cullyard.js`:
 | `--port <n>` | Overrides `CULLYARD_PORT` (default `4870`) |
 | `--no-desk` | Runs MCP over stdio without starting the desk |
 
-Localhost desk endpoints: `/api/health` (with loopback and `*.vercel.app` CORS so the landing page detects a live desk), `/api/thumb?path=<rel>` (cached `160x160` JPEG thumbnails for fast browsing of 20-30 MB camera files), `/api/state`, `/api/file` (byte-range streaming), `/api/read`, `/api/move`, `/api/lane`, `/api/upload`, and `/api/undo`. Non-loopback `Host` headers are rejected with `403`.
+Localhost desk endpoints: `/api/health` (with loopback and `*.vercel.app` CORS so the landing page detects a live desk), `/api/thumb?path=<rel>&size=<64..480>` (cached JPEG thumbnails for fast browsing of 20-30 MB camera files, default `160`), `/api/preview?path=<rel>&size=<256..2048>` (cached EXIF-oriented JPEG previews, default `1600`), `/api/meta?path=<rel>` (complete file, image/EXIF/ICC/GPS, video/audio/PDF, SHA-256, quality and sharpness metadata), `/api/state`, `/api/file` (byte-range streaming, `HEAD`, and `?download=1` full original attachment download), `/api/read`, `/api/move`, `/api/lane`, `/api/upload`, and `/api/undo`. Non-loopback `Host` headers are rejected with `403`.
 
 ## Manual Install (MCP Clients)
 
@@ -178,7 +178,7 @@ cullyard:v1 log=<sha256> entries=<count>
 npm test
 ```
 
-Thirty-two tests in `node:test` cover file kinds, scanning, lanes (including Windows reserved names), path traversal, no-overwrite moves, resizing, video probing, desk uploads, byte-range streaming, `nosniff` headers, undo, document reading, PDF merging/watermarking/image-to-PDF, grouping, batch moves, pattern renaming, photo measurement (including high-ISO noisy blur, overexposed median isolation, custom `thresholds` overrides) and contact sheets, `previewPath` outputs, video frames, audio analysis and loudness normalization, video editing, media conversion, timeline rendering with captions and ducked music, seal digesting, and a full 30-tool MCP stdio round trip.
+Thirty-seven tests in `node:test` cover file kinds, scanning (including `describeFileFull` SHA-256, dimensions, aspect ratio and error handling), lanes (including Windows reserved names), path traversal, no-overwrite moves, resizing, video probing, desk uploads, byte-range streaming, full original file download (`?download=1`), `/api/preview`, `/api/thumb?size=...`, `/api/meta`, `nosniff` headers, undo, document reading, PDF merging/watermarking/image-to-PDF, grouping, batch moves, pattern renaming, photo measurement (including high-ISO noisy blur, overexposed median isolation, custom `thresholds` overrides) and contact sheets, `previewPath` outputs, video frames, audio analysis and loudness normalization, video editing, media conversion, timeline rendering with captions and ducked music, seal digesting, and a full 30-tool MCP stdio round trip.
 
 ## Layout
 

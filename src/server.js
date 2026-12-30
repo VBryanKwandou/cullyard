@@ -4,7 +4,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { scanFolder, describeFile } from './scan.js';
+import { scanFolder, describeFileFull } from './scan.js';
 import { loadState, createLane, moveToLane, undoLast } from './lanes.js';
 import { resizeImage, trimMedia, editImage } from './edit.js';
 import { KINDS } from './kinds.js';
@@ -21,7 +21,7 @@ const image = (data, extra, mimeType = 'image/jpeg') => ({ content: [{ type: 'im
 
 export function createServer({ workspace }) {
   const root = path.resolve(workspace);
-  const server = new McpServer({ name: 'cullyard', version: '0.3.2' });
+  const server = new McpServer({ name: 'cullyard', version: '0.3.3' });
 
   const raw = (name, description, inputSchema, handler) =>
     server.registerTool(name, { description, inputSchema }, async (args) => {
@@ -69,7 +69,7 @@ export function createServer({ workspace }) {
 
   tool('describe_file', 'Return kind and full metadata for one file in the workspace.', {
     file: z.string().describe('path relative to the workspace'),
-  }, async ({ file: rel }) => describeFile(file(rel), path.basename(rel)));
+  }, async ({ file: rel }) => describeFileFull(file(rel), path.basename(rel), { rel }));
 
   tool('read_document', 'Return the text of a PDF, Word (.docx) or text-like file (txt, md, csv, json, html, code), so you can sort documents by what they say: invoices, contracts, CVs, receipts.', {
     file: z.string(),

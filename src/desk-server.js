@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 import { promises as fs, createReadStream } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scanFolder } from './scan.js';
+import { scanFolder, describeFileFull } from './scan.js';
 import { loadState, createLane, moveToLane, appendLog, undoLast, undoCount } from './lanes.js';
-import { loadQuality } from './look.js';
+import { loadQuality, measurePhoto } from './look.js';
 import { loadJobs } from './workspace.js';
 import { readDocument } from './docs.js';
 
@@ -36,10 +36,29 @@ export async function deskState(root) {
   };
 }
 
-// Serves a file with byte ranges, so the desk's video player can seek.
-async function sendFile(req, res, abs) {
+const BROWSER_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp', '.svg']);
+const MAX_META_CACHE = 256;
+
+function attachmentHeader(abs) {
+  const base = path.basename(abs);
+  const ascii = base.replace(/[^\x20-\x7e]/g, '_').replace(/["\\;\r\n]/g, '_').trim() || 'file';
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(base)}`;
+}
+
+// Serves a file with byte ranges, HEAD support, and optional attachment download.
+async function sendFile(req, res, abs, { download = false } = {}) {
   const st = await fs.stat(abs);
   const type = TYPES[path.extname(abs).toLowerCase()] ?? 'application/octet-stream';
+  const baseHeaders = {
+    'content-type': type,
+    'accept-ranges': 'bytes',
+    'x-content-type-options': 'nosniff',
+    ...(download && { 'content-disposition': attachmentHeader(abs) }),
+  };
+  if (req.method === 'HEAD') {
+    res.writeHead(200, { ...baseHeaders, 'content-length': st.size });
+    return res.end();
+  }
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
   if (m && (m[1] || m[2])) {
     let start = m[1] ? Number(m[1]) : Math.max(0, st.size - Number(m[2]));
@@ -48,11 +67,17 @@ async function sendFile(req, res, abs) {
       res.writeHead(416, { 'content-range': `bytes */${st.size}` });
       return res.end();
     }
-    res.writeHead(206, { 'content-type': type, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${st.size}`, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' });
+    res.writeHead(206, { ...baseHeaders, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${st.size}` });
     return createReadStream(abs, { start, end }).pipe(res);
   }
-  res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' });
+  res.writeHead(200, { ...baseHeaders, 'content-length': st.size });
   createReadStream(abs).pipe(res);
+}
+
+function clampInt(raw, fallback, min, max) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || raw == null || raw === '') return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
 }
 
 function inside(root, rel) {
@@ -92,7 +117,8 @@ function allowedHealthOrigin(origin) {
   return null;
 }
 
-export function createDesk({ root, version = '0.3.2' }) {
+export function createDesk({ root, version = '0.3.3' }) {
+  const metaCache = new Map();
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const send = (status, body, type = 'application/json', extraHeaders = {}) => {
@@ -126,15 +152,17 @@ export function createDesk({ root, version = '0.3.2' }) {
         return send(200, await fs.readFile(file), TYPES[path.extname(file)]);
       }
       if (req.method === 'GET' && url.pathname === '/api/state') return send(200, await deskState(root));
-      if (req.method === 'GET' && url.pathname === '/api/file') {
-        return sendFile(req, res, inside(root, url.searchParams.get('path') ?? ''));
+      if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/api/file') {
+        const download = url.searchParams.get('download') === '1';
+        return sendFile(req, res, inside(root, url.searchParams.get('path') ?? ''), { download });
       }
       if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/api/thumb') {
         const rel = url.searchParams.get('path') ?? '';
         const abs = inside(root, rel);
+        const size = clampInt(url.searchParams.get('size'), 160, 64, 480);
         try {
           const st = await fs.stat(abs);
-          const key = createHash('sha1').update(`${rel}:${st.size}:${st.mtimeMs}`).digest('hex');
+          const key = createHash('sha1').update(`${rel}:${st.size}:${st.mtimeMs}:${size}`).digest('hex');
           const thumbDir = path.join(root, '.cullyard', 'thumbs');
           const thumbFile = path.join(thumbDir, `${key}.jpg`);
           try {
@@ -142,15 +170,67 @@ export function createDesk({ root, version = '0.3.2' }) {
           } catch {
             const sharp = (await import('sharp')).default;
             await fs.mkdir(thumbDir, { recursive: true });
-            const buf = await sharp(abs, { failOn: 'none' }).rotate().resize(160, 160, { fit: 'cover' }).jpeg({ quality: 75 }).toBuffer();
+            const buf = await sharp(abs, { failOn: 'none' }).rotate().resize(size, size, { fit: 'cover' }).jpeg({ quality: 78 }).toBuffer();
             await fs.writeFile(thumbFile, buf);
           }
           const data = await fs.readFile(thumbFile);
           res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': data.length, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' });
           return res.end(req.method === 'HEAD' ? undefined : data);
         } catch {
+          if (BROWSER_IMAGE_EXTS.has(path.extname(abs).toLowerCase())) {
+            return sendFile(req, res, abs);
+          }
+          return send(415, { error: 'thumbnail unavailable' });
+        }
+      }
+      if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/api/preview') {
+        const rel = url.searchParams.get('path') ?? '';
+        const abs = inside(root, rel);
+        const ext = path.extname(abs).toLowerCase();
+        if (ext === '.svg' || ext === '.gif') {
           return sendFile(req, res, abs);
         }
+        const size = clampInt(url.searchParams.get('size'), 1600, 256, 2048);
+        const st = await fs.stat(abs);
+        try {
+          const key = createHash('sha1').update(`${rel}:${st.size}:${st.mtimeMs}:${size}`).digest('hex');
+          const previewDir = path.join(root, '.cullyard', 'previews-web');
+          const previewFile = path.join(previewDir, `${key}.jpg`);
+          try {
+            await fs.access(previewFile);
+          } catch {
+            const sharp = (await import('sharp')).default;
+            await fs.mkdir(previewDir, { recursive: true });
+            const buf = await sharp(abs, { failOn: 'none' }).rotate().resize(size, size, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+            await fs.writeFile(previewFile, buf);
+          }
+          const data = await fs.readFile(previewFile);
+          res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': data.length, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' });
+          return res.end(req.method === 'HEAD' ? undefined : data);
+        } catch {
+          return send(415, { error: 'preview unavailable' });
+        }
+      }
+      if (req.method === 'GET' && url.pathname === '/api/meta') {
+        const rel = url.searchParams.get('path') ?? '';
+        const abs = inside(root, rel);
+        const st = await fs.stat(abs);
+        const cacheKey = `${abs}:${st.size}:${st.mtimeMs}`;
+        let baseMeta = metaCache.get(cacheKey);
+        if (!baseMeta) {
+          baseMeta = await describeFileFull(abs, path.basename(abs), { rel });
+          if (baseMeta.kind === 'image' || baseMeta.kind === 'raw') {
+            baseMeta.measured = await measurePhoto(abs).catch(() => null);
+          }
+          if (metaCache.size >= MAX_META_CACHE) {
+            const oldestKey = metaCache.keys().next().value;
+            metaCache.delete(oldestKey);
+          }
+          metaCache.set(cacheKey, baseMeta);
+        }
+        const qualityMap = await loadQuality(root);
+        const quality = qualityMap[path.basename(abs)] ?? null;
+        return send(200, { ...baseMeta, path: rel.replace(/\\/g, '/'), quality });
       }
       if (req.method === 'GET' && url.pathname === '/api/read') {
         const doc = await readDocument(inside(root, url.searchParams.get('path') ?? ''), { maxChars: 40000 });

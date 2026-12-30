@@ -1,4 +1,4 @@
-# Cullyard 0.3.2 build report
+# Cullyard 0.3.3 build report
 
 The web version of this report, with the walkthrough video inline, is at `web/report.html`.
 
@@ -8,7 +8,7 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 | --- | --- |
 | MCP tools | 30 tools over stdio in 5 groups: Read (4), Look and hear (5), Sort (7), Edit (11), Prove (3) |
 | File kinds | 10 kinds; unknown extensions are listed as `other`, never refused |
-| Automated tests | 35 of 35 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
+| Automated tests | 37 of 37 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
 | Real-shoot test (anonymized) | 15 real camera JPEGs (3.6-30.2 MB) + 1 1080p MP4 (296 MB total) measured, inspected and live-sorted via Antigravity MCP in 75.7 s: 0 false positives, 3/3 burst/duplicate groups caught, thumbnail cache 28.16 MB -> 6.8 KB |
 | Installer and localhost | `Cullyard.cmd`, `install.ps1`, `cullyard-app.zip` (89 KB); `/api/health` CORS + loopback Host guard; `/api/thumb` cache; auto-language EN/ID |
 | Photo checks | In the recorded run, all three planted defects were found by measurement: 1 soft, 1 dark, 1 burst duplicate |
@@ -27,6 +27,13 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 - `read_document` extracts text from PDFs, `.docx` and text/code files (`scan-0193.pdf` read as `INVOICE 2026-114` for Harbor Hotel).
 
 ![Contact sheet](../web/img/contact-sheet.jpg)
+
+## Updates in 0.3.3
+
+- Added `describeFileFull` in `src/scan.js` (also wired to MCP `describe_file`): computes streaming SHA-256 (up to 100 MB), megapixels, GCD aspect ratio, full image color/profile/DPI/orientation metadata, complete sanitized EXIF/ICC/GPS/XMP tag dictionary, PDF creation/modification/subject/producer fields, audio codec/channels/lossless flags, and text line/character counts.
+- Added `/api/preview` (cached EXIF-oriented JPEG up to 2048 px), `/api/meta` (bounded cache + fresh quality state), `?size=` support on `/api/thumb` (default `160`, clamped `64..480`), and `?download=1` (`Content-Disposition: attachment` + `HEAD` support) on `/api/file` in `src/desk-server.js` for lossless original file downloads.
+- Upgraded the browser desk (`desk/index.html`, `desk/desk.js`, `desk/desk.css`, `desk/i18n.js`): tabbed `Inspector` / `Activity` sidebar, 64x64 card thumbnails with preview button and error fallback, instant live photo preview, one-click **Download original** buttons with exact file size in both Inspector and full-screen Viewer, zoom toggle (`Fit` / `Original 100%`), `Prev` / `Next` keyboard navigation, quick lane pills, and expandable `All EXIF tags` dictionary in EN and ID.
+- Updated `install/Cullyard.cmd` to detect an older running desk version on `%PORT%`, restart it cleanly, and launch `0.3.3`.
 
 ## Fixes in 0.3.2
 

@@ -4,7 +4,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { kindOf, extOf } from '../src/kinds.js';
-import { scanFolder } from '../src/scan.js';
+import { scanFolder, describeFileFull } from '../src/scan.js';
 import { loadState, createLane, moveToLane, safeLaneName } from '../src/lanes.js';
 import { resizeImage, outputPath } from '../src/edit.js';
 
@@ -99,4 +99,45 @@ test('scan: video files report duration, codec and frame size', async () => {
   assert.equal(file.width, 320);
   assert.equal(file.height, 240);
   assert.ok(Math.abs(file.durationSec - 2) < 0.3, `duration ${file.durationSec}`);
+});
+
+test('scan: describeFileFull returns full image metadata, sha256, lane and handles corrupt pdf', async () => {
+  const { createHash } = await import('node:crypto');
+  const sharp = (await import('sharp')).default;
+  const root = await tmpWorkspace();
+  await fs.mkdir(path.join(root, 'Picks'), { recursive: true });
+  const pngPath = path.join(root, 'Picks', 'pic.png');
+  await fs.writeFile(pngPath, PNG);
+  const fullPng = await describeFileFull(pngPath, 'pic.png', { rel: 'Picks/pic.png' });
+  assert.equal(fullPng.name, 'pic.png');
+  assert.equal(fullPng.path, 'Picks/pic.png');
+  assert.equal(fullPng.lane, 'Picks');
+  assert.equal(fullPng.kind, 'image');
+  assert.equal(fullPng.width, 1);
+  assert.equal(fullPng.height, 1);
+  assert.equal(fullPng.megapixels, 0);
+  assert.equal(fullPng.aspectRatio, '1:1');
+  assert.equal(fullPng.format, 'png');
+  assert.ok(fullPng.space);
+  assert.equal(fullPng.sha256, createHash('sha256').update(PNG).digest('hex'));
+  assert.ok(fullPng.created);
+  assert.ok(fullPng.modified);
+
+  const jpgPath = path.join(root, 'frame.jpg');
+  await sharp({ create: { width: 800, height: 600, channels: 3, background: '#2b547e' } }).jpeg({ quality: 88 }).toFile(jpgPath);
+  const fullJpg = await describeFileFull(jpgPath, 'frame.jpg', { rel: 'frame.jpg' });
+  assert.equal(fullJpg.lane, null);
+  assert.equal(fullJpg.width, 800);
+  assert.equal(fullJpg.height, 600);
+  assert.equal(fullJpg.megapixels, 0.48);
+  assert.equal(fullJpg.aspectRatio, '4:3');
+  assert.equal(fullJpg.format, 'jpeg');
+  assert.match(fullJpg.sha256, /^[0-9a-f]{64}$/);
+  assert.equal(typeof fullJpg.exif, 'object');
+
+  const badPdf = path.join(root, 'bad.pdf');
+  await fs.writeFile(badPdf, 'not a pdf');
+  const fullPdf = await describeFileFull(badPdf, 'bad.pdf', { rel: 'bad.pdf' });
+  assert.equal(fullPdf.kind, 'pdf');
+  assert.ok(fullPdf.metaError);
 });

@@ -5,7 +5,7 @@ color 0F
 mode con: cols=78 lines=30 >nul 2>&1
 
 rem ---------------------------------------------------------------------------
-rem  Cullyard 0.3.2 -- double-click / CMD installer for Windows.
+rem  Cullyard 0.3.3 -- double-click / CMD installer for Windows.
 rem  Zero admin rights required. Installs strictly under %USERPROFILE%\Cullyard.
 rem  Flags:
 rem    --no-launch            Download, install, and wire MCP without launching
@@ -56,7 +56,7 @@ goto :parse_args
 if "%NO_LAUNCH%"=="0" cls
 echo.
 echo   ==========================================================
-echo      Cullyard 0.3.2
+echo      Cullyard 0.3.3
 echo      Local MCP File Sorting and Editing Desk for Windows
 echo   ==========================================================
 echo.
@@ -157,11 +157,16 @@ if "%NO_LAUNCH%"=="1" (
 rem --- 4. Launch localhost desk ----------------------------------------------
 echo   [4/4]  Membuka desk lokal / Launching local desk
 echo.
-curl -fsS "http://127.0.0.1:%PORT%/api/health" >nul 2>&1
-if not errorlevel 1 (
-    echo   Desk sudah berjalan di http://127.0.0.1:%PORT%
+set "DESK_VER="
+for /f "tokens=*" %%v in ('powershell -NoProfile -ExecutionPolicy Bypass -Command "try { (Invoke-RestMethod -Uri 'http://127.0.0.1:%PORT%/api/health' -TimeoutSec 2).version } catch { '' }" 2^>nul') do set "DESK_VER=%%v"
+if "!DESK_VER!"=="0.3.3" (
+    echo   Desk 0.3.3 sudah berjalan di http://127.0.0.1:%PORT%
     start "" "http://127.0.0.1:%PORT%"
     exit /b 0
+)
+if defined DESK_VER (
+    echo   Memperbarui desk lokal dari !DESK_VER! ke 0.3.3...
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $_.OwningProcess); if ($p.CommandLine -match 'cullyard') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue } }; for ($i=0; $i -lt 10; $i++) { if (-not (Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction SilentlyContinue)) { break }; Start-Sleep -Milliseconds 200 }"
 )
 
 echo   ==========================================================

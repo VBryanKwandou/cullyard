@@ -38,25 +38,59 @@
 
     <div class="lanes" id="lanes"></div>
 
-    <aside class="col activity" aria-labelledby="act-h">
-      <header><h2 id="act-h" data-t="activity">Agent activity</h2></header>
-      <ul class="jobs" id="jobs" aria-live="polite"></ul>
-      <ol class="feed" id="feed"></ol>
+    <aside class="col side" aria-label="Inspector and activity">
+      <div class="side-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-inspector" aria-selected="true" aria-controls="pane-inspector" data-t="inspector">Inspector</button>
+        <button type="button" role="tab" id="tab-activity" aria-selected="false" aria-controls="pane-activity"><span data-t="activity">Activity</span><span class="tab-badge" id="act-count">0</span></button>
+      </div>
+      <div class="pane inspector" role="tabpanel" id="pane-inspector" aria-labelledby="tab-inspector">
+        <p class="empty insp-empty" data-t="noSelection">Select any photo or file to preview it, download the original, and inspect all metadata.</p>
+      </div>
+      <div class="pane activity" role="tabpanel" id="pane-activity" aria-labelledby="tab-activity" hidden>
+        <ul class="jobs" id="jobs" aria-live="polite"></ul>
+        <ol class="feed" id="feed"></ol>
+      </div>
     </aside>
   </main>
 
   <footer class="hint">
-    <span><kbd>1</kbd>–<kbd>9</kbd> <span data-t="keys">Select a card, then press 1–9 to send it to a lane</span></span>
+    <span><kbd>Click</kbd> <span data-t="keyClick">inspect</span></span>
     <span><kbd>Enter</kbd> <span data-t="keyOpen">open</span></span>
+    <span><kbd>←</kbd> <kbd>→</kbd> <span data-t="keyNav">prev / next</span></span>
+    <span><kbd>1</kbd>–<kbd>9</kbd> <span data-t="keys">Select a card, then press 1–9 to send it to a lane</span></span>
     <span><kbd>Ctrl</kbd> <kbd>Z</kbd> <span data-t="keyUndo">undo</span></span>
   </footer>
+
   <dialog class="viewer" id="viewer" aria-labelledby="viewer-name">
     <header>
-      <div><strong id="viewer-name"></strong><span id="viewer-sub"></span></div>
-      <button type="button" id="viewer-close" data-t="close">Close</button>
+      <div class="viewer-title">
+        <strong id="viewer-name"></strong>
+        <span id="viewer-sub"></span>
+      </div>
+      <div class="viewer-actions">
+        <button type="button" class="vbtn" id="viewer-prev" aria-label="Previous file">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-t="prev">Prev</span>
+        </button>
+        <button type="button" class="vbtn" id="viewer-next" aria-label="Next file">
+          <span data-t="next">Next</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="vbtn" id="viewer-full" hidden data-t="actualSize">Original 100%</button>
+        <a class="vbtn" id="viewer-open" href="#" target="_blank" rel="noopener" data-t="openOriginal">Open original</a>
+        <a class="vbtn primary" id="viewer-download" href="#" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 18v1a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-t="downloadOriginal">Download original</span>
+        </a>
+        <button type="button" class="vbtn" id="viewer-close" data-t="close">Close</button>
+      </div>
     </header>
-    <div class="viewer-body" id="viewer-body"></div>
+    <div class="viewer-split">
+      <div class="viewer-stage" id="viewer-body"></div>
+      <aside class="viewer-meta" id="viewer-meta" aria-label="Metadata"></aside>
+    </div>
   </dialog>
+
   <div class="veil" id="veil" hidden><div><strong data-t="drop">Drop files here</strong></div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/desk.js"></script>
