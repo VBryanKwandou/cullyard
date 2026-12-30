@@ -65,9 +65,11 @@ const ID = {
   'proof.title': 'Bukti bahwa proses terjadi, dan apa hasilnya',
   'proof.p': 'Setiap pemindahan, ganti nama, undo, pengukuran foto, dan hash hasil edit ditambahkan ke log JSONL lokal. Segel menulis SHA-256 log itu ke memo di Solana devnet, jadi siapa pun yang memegang log bisa memverifikasi log tidak diubah belakangan. File dan nama file Anda tidak pernah masuk chain, hanya hash-nya.',
   'proof.sig': 'Signature', 'proof.memo': 'Memo', 'proof.check': 'Cek lokal', 'proof.net': 'Jaringan',
-  'install.title': 'Pasang', 'install.p': 'Butuh Node.js 20 atau lebih baru. FFmpeg dan FFprobe sudah ikut di paket, jadi video, audio, dan timeline langsung jalan di Windows. Ganti foldernya dengan milik Anda.',
-  'install.other': 'Klien MCP lain', 'install.copy': 'Salin',
-  'install.seal': 'Untuk menyegel, isi CULLYARD_KEYPAIR dengan file keypair devnet. Tanpa itu, memilah dan mengedit tetap sama, hanya seal_run yang menolak dengan sopan.',
+  'install.title': 'Pasang dan jalankan lokal', 'install.p': 'Butuh Node.js 20 atau lebih baru. Unduh installer Windows di bawah untuk memasang Cullyard di folder pengguna (tanpa admin), memasang dependensi, menghubungkan MCP Antigravity, dan membuka desk lokal di http://127.0.0.1:4870.',
+  'install.dl': 'Unduh Cullyard.cmd', 'install.win': 'Installer Windows', 'install.other': 'Localhost Manual', 'install.copy': 'Salin',
+  'desk.checking': 'Memeriksa desk lokal di http://127.0.0.1:4870…', 'desk.open': 'Buka desk', 'desk.recheck': 'Cek ulang',
+  'desk.offline': 'Desk lokal belum berjalan di 127.0.0.1:4870 — unduh Cullyard.cmd untuk memasang dan menjalankan.',
+  'install.seal': 'Cullyard.cmd menambahkan perintah cullyard dan cullyard-desk ke PATH dan menghubungkan Antigravity otomatis bila agy terpasang. Atur CULLYARD_PORT untuk ganti port 4870, atau CULLYARD_KEYPAIR untuk segel devnet.',
   'kit.title': 'Media kit', 'kit.p': 'Seluruh aset di bawah — film produk, walkthrough, contact sheet, pitch deck, transkrip, dan bukti devnet — dibuat dari rilis 0.3.0.',
   'kit.vcap': 'Film produk, 54 detik, 1920 × 1080, tanpa suara.',
   'kit.report': 'Laporan build', 'kit.reportd': 'Apa yang dibuat, cara mengeceknya, screenshot, dan batasannya.',
@@ -202,6 +204,45 @@ fetch('/proof.json').then((r) => (r.ok ? r.json() : null)).then((p) => {
   document.getElementById('match').textContent = p.match ? 'match' : 'mismatch';
 }).catch(() => {});
 
-let saved = 'en';
-try { saved = localStorage.getItem('cullyard-lang') || 'en'; } catch { /* storage blocked */ }
+// Localhost daemon probe (/api/health CORS is scoped strictly to loopback and vercel.app)
+let currentLang = 'en';
+const deskBar = document.getElementById('desk-bar');
+const deskText = document.getElementById('desk-status-text');
+const deskOpen = document.getElementById('desk-open');
+const deskRecheck = document.getElementById('desk-recheck');
+
+async function checkLocalDesk() {
+  if (!deskBar || !deskText) return;
+  deskText.textContent = currentLang === 'id' ? ID['desk.checking'] : EN['desk.checking'];
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1800);
+    const res = await fetch('http://127.0.0.1:4870/api/health', { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error('bad status');
+    const h = await res.json();
+    if (!h.ok) throw new Error('not ok');
+    deskBar.classList.add('on');
+    deskOpen.hidden = false;
+    deskText.textContent = currentLang === 'id'
+      ? `Desk lokal aktif di http://127.0.0.1:4870 (${h.workspaceName}, ${h.tools} tool, ${h.inboxCount} di inbox)`
+      : `Local desk live on http://127.0.0.1:4870 (${h.workspaceName}, ${h.tools} tools, ${h.inboxCount} in inbox)`;
+  } catch {
+    deskBar.classList.remove('on');
+    deskOpen.hidden = true;
+    deskText.textContent = currentLang === 'id' ? ID['desk.offline'] : 'Local desk not running yet on 127.0.0.1:4870 — download Cullyard.cmd to install and launch.';
+  }
+}
+if (deskRecheck) deskRecheck.addEventListener('click', checkLocalDesk);
+
+// Auto-select language from browser preferences when no manual choice is stored.
+let saved = null;
+try { saved = localStorage.getItem('cullyard-lang'); } catch { /* storage blocked */ }
+if (!saved) {
+  const nav = (navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
+  saved = nav.startsWith('id') ? 'id' : 'en';
+}
+currentLang = saved;
 if (saved === 'id') setLang('id');
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { currentLang = b.dataset.lang; checkLocalDesk(); }));
+checkLocalDesk();

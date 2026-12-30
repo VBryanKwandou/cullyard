@@ -1,6 +1,7 @@
 // The desk: a small local web app on 127.0.0.1. You drop files in, the agent sorts
 // them over MCP, and both sides read the same folders and the same lanes.json.
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { promises as fs, createReadStream } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,14 +80,43 @@ async function freeName(dir, name) {
   throw new Error('too many files with this name');
 }
 
-export function createDesk({ root }) {
+const LOOPBACK_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
+
+function allowedHealthOrigin(origin) {
+  if (!origin) return null;
+  try {
+    const u = new URL(origin);
+    if ((u.protocol === 'http:' || u.protocol === 'https:') && (u.hostname === '127.0.0.1' || u.hostname === 'localhost')) return origin;
+    if (u.protocol === 'https:' && (u.hostname === 'cullyard.vercel.app' || u.hostname.endsWith('.vercel.app'))) return origin;
+  } catch { /* ignore malformed origin */ }
+  return null;
+}
+
+export function createDesk({ root, version = '0.3.1' }) {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
-    const send = (status, body, type = 'application/json') => {
-      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-      res.end(type === 'application/json' ? JSON.stringify(body) : body);
+    const send = (status, body, type = 'application/json', extraHeaders = {}) => {
+      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extraHeaders });
+      res.end(body === null ? undefined : type === 'application/json' ? JSON.stringify(body) : body);
     };
     try {
+      // Refuse DNS-rebinding or non-loopback Host headers.
+      if (req.headers.host && !LOOPBACK_HOST.test(req.headers.host)) {
+        return send(403, { error: 'non-loopback host refused' });
+      }
+      // CORS is granted strictly on /api/health so the live site can detect a running desk.
+      if (url.pathname === '/api/health' && (req.method === 'GET' || req.method === 'OPTIONS')) {
+        const okOrigin = allowedHealthOrigin(req.headers.origin);
+        const cors = okOrigin ? { 'access-control-allow-origin': okOrigin, 'access-control-allow-methods': 'GET, OPTIONS', 'vary': 'Origin' } : {};
+        if (req.method === 'OPTIONS') return send(204, null, 'application/json', cors);
+        const state = await loadState(root);
+        const inbox = await scanFolder(root, { meta: false });
+        return send(200, {
+          ok: true, name: 'cullyard', version,
+          workspaceName: path.basename(root),
+          tools: 30, lanes: state.lanes.length, inboxCount: inbox.length,
+        }, 'application/json', cors);
+      }
       // Only same-origin requests may change files.
       if (req.method !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) {
         return send(403, { error: 'cross-origin request refused' });
@@ -98,6 +128,29 @@ export function createDesk({ root }) {
       if (req.method === 'GET' && url.pathname === '/api/state') return send(200, await deskState(root));
       if (req.method === 'GET' && url.pathname === '/api/file') {
         return sendFile(req, res, inside(root, url.searchParams.get('path') ?? ''));
+      }
+      if (req.method === 'GET' && url.pathname === '/api/thumb') {
+        const rel = url.searchParams.get('path') ?? '';
+        const abs = inside(root, rel);
+        try {
+          const st = await fs.stat(abs);
+          const key = createHash('sha1').update(`${rel}:${st.size}:${st.mtimeMs}`).digest('hex');
+          const thumbDir = path.join(root, '.cullyard', 'thumbs');
+          const thumbFile = path.join(thumbDir, `${key}.jpg`);
+          try {
+            await fs.access(thumbFile);
+          } catch {
+            const sharp = (await import('sharp')).default;
+            await fs.mkdir(thumbDir, { recursive: true });
+            const buf = await sharp(abs, { failOn: 'none' }).rotate().resize(160, 160, { fit: 'cover' }).jpeg({ quality: 75 }).toBuffer();
+            await fs.writeFile(thumbFile, buf);
+          }
+          const data = await fs.readFile(thumbFile);
+          res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': data.length, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' });
+          return res.end(data);
+        } catch {
+          return sendFile(req, res, abs);
+        }
       }
       if (req.method === 'GET' && url.pathname === '/api/read') {
         const doc = await readDocument(inside(root, url.searchParams.get('path') ?? ''), { maxChars: 40000 });

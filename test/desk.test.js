@@ -83,6 +83,55 @@ test('desk: refuses path traversal, hidden names and cross-origin writes', async
   });
 });
 
+test('desk: /api/health CORS is strictly scoped and non-loopback Host is rejected', async () => {
+  const http = await import('node:http');
+  await withDesk(async ({ base }) => {
+    const port = Number(new URL(base).port);
+    const ok = await fetch(`${base}/api/health`, { headers: { origin: 'https://cullyard.vercel.app' } });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get('access-control-allow-origin'), 'https://cullyard.vercel.app');
+    const body = await ok.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.name, 'cullyard');
+    assert.equal(body.tools, 30);
+    assert.ok(body.workspaceName);
+
+    const badOrigin = await fetch(`${base}/api/health`, { headers: { origin: 'https://evil.example' } });
+    assert.equal(badOrigin.status, 200);
+    assert.equal(badOrigin.headers.get('access-control-allow-origin'), null);
+
+    const stateRes = await fetch(`${base}/api/state`, { headers: { origin: 'https://cullyard.vercel.app' } });
+    assert.equal(stateRes.headers.get('access-control-allow-origin'), null);
+
+    const badHost = await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, path: '/api/health', headers: { host: 'evil.example' } }, (r) => {
+        r.resume();
+        r.on('end', () => resolve(r.statusCode));
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(badHost, 403);
+  });
+});
+
+test('desk: /api/thumb generates and caches <=160px JPEG thumbnails with nosniff', async () => {
+  const sharp = (await import('sharp')).default;
+  await withDesk(async ({ root, base }) => {
+    await sharp({ create: { width: 800, height: 600, channels: 3, background: '#3a6ea5' } }).jpeg({ quality: 90 }).toFile(path.join(root, 'big.jpg'));
+    const res1 = await fetch(`${base}/api/thumb?path=big.jpg`);
+    assert.equal(res1.status, 200);
+    assert.equal(res1.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(res1.headers.get('content-type'), 'image/jpeg');
+    const buf = Buffer.from(await res1.arrayBuffer());
+    const meta = await sharp(buf).metadata();
+    assert.ok(meta.width <= 160 && meta.height <= 160, `${meta.width}x${meta.height}`);
+    const thumbs = await fs.readdir(path.join(root, '.cullyard', 'thumbs'));
+    assert.equal(thumbs.length, 1);
+    assert.equal((await fetch(`${base}/api/thumb?path=../secret.jpg`)).status, 403);
+  });
+});
+
 test('seal: digest matches a plain sha256 of the log and the memo format is stable', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'cullyard-seal-'));
   assert.equal((await logDigest(root)).entries, 0);

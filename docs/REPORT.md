@@ -1,4 +1,4 @@
-# Cullyard 0.3.0 build report
+# Cullyard 0.3.1 build report
 
 The web version of this report, with the walkthrough video inline, is at `web/report.html`.
 
@@ -8,7 +8,9 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 | --- | --- |
 | MCP tools | 30 tools over stdio in 5 groups: Read (4), Look and hear (5), Sort (7), Edit (11), Prove (3) |
 | File kinds | 10 kinds; unknown extensions are listed as `other`, never refused |
-| Automated tests | 32 of 32 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
+| Automated tests | 34 of 34 pass with `npm test` on Windows 11, Node 24 ([test-output.txt](test-output.txt)) |
+| Real-shoot test (anonymized) | 15 real camera JPEGs (3.6-30.2 MB) + 1 1080p MP4 (296 MB total) measured, inspected and live-sorted via Antigravity MCP in 75.7 s: 0 false positives, 3/3 burst/duplicate groups caught, thumbnail cache 28.16 MB -> 6.8 KB |
+| Installer and localhost | `Cullyard.cmd`, `install.ps1`, `cullyard-app.zip` (89 KB); `/api/health` CORS + loopback Host guard; `/api/thumb` cache; auto-language EN/ID |
 | Photo checks | In the recorded run, all three planted defects were found by measurement: 1 soft, 1 dark, 1 burst duplicate |
 | Media and PDF edits | Watermarked PDF (`client-contract-edit.pdf`), normalized MP3 (`-14 LUFS`), 4:5 WebP copy, and a 9.54 s timeline MP4 (`Harbor highlight.mp4`) |
 | Recorded agent run | 13 of 14 files sorted across 5 lanes; `notes.md` moved then undone; sealed with 22 log entries ([agent-transcript.txt](agent-transcript.txt)) |
@@ -25,6 +27,16 @@ The web version of this report, with the walkthrough video inline, is at `web/re
 - `read_document` extracts text from PDFs, `.docx` and text/code files (`scan-0193.pdf` read as `INVOICE 2026-114` for Harbor Hotel).
 
 ![Contact sheet](../web/img/contact-sheet.jpg)
+
+## Upgrades in 0.3.1
+
+- Single-decode `measurePhoto` in `src/look.js` decodes and resizes each photo once into a 512 px RGB buffer instead of decoding 20-30 MB camera JPEGs three times.
+- `/api/health` endpoint with strictly scoped CORS (`127.0.0.1`, `localhost`, `*.vercel.app`) so the landing page detects a live local desk; non-loopback `Host` headers are rejected with `403`.
+- `/api/thumb?path=<rel>` cached `160x160` JPEG thumbnails under `.cullyard/thumbs/` (28.16 MB original -> 6.8 KB thumbnail in real-shoot check) with `x-content-type-options: nosniff`.
+- CLI flags `--desk-only`, `--open` and `--port <n>` in `bin/cullyard.js`.
+- Windows one-click installer (`install/Cullyard.cmd`, `install/install.ps1`, `scripts/build-dist.mjs`) copied and packaged into `web/` (`Cullyard.cmd`, `install.ps1`, `cullyard-app.zip`). Automatically creates `%USERPROFILE%\Cullyard\app` and `workspace`, installs CLI shims, and wires Antigravity MCP when `agy` is installed.
+- Browser auto-language detection (`navigator.languages`) on the landing page with manual EN/ID override.
+- Real-shoot verification (read-only copy; source folder left untouched at 180 files, zero personal images committed): 15 real camera JPEGs + 1 1080p MP4 (296 MB total, `f/1.7`, `ISO 50-400`, `3472x4624` / `4624x3472`, GPS present), `medianSubjectSharpness: 793`, zero false-positive `soft`/`dark`/`bright` flags, 3 burst/duplicate groups detected (1-second burst, 4-second handheld burst, and byte-identical triplicate), 5 live moves executed via Antigravity MCP and reflected immediately on `http://127.0.0.1:4870/api/state`.
 
 ## Audit fixes in 0.3.0
 

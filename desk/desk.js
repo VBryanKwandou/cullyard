@@ -34,11 +34,12 @@ const VIDEO = new Set(['mp4', 'webm', 'mov', 'm4v']);
 const AUDIO = new Set(['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus']);
 const READABLE = new Set(['docx', 'txt', 'md', 'csv', 'json', 'xml', 'html', 'rtf']);
 const fileUrl = (rel) => `/api/file?path=${encodeURIComponent(rel)}`;
+const thumbUrl = (rel) => `/api/thumb?path=${encodeURIComponent(rel)}`;
 
 function card(file, rel) {
   const thumb = el('div', { class: 'thumb' });
   if (IMAGE.has(file.ext)) {
-    thumb.append(el('img', { src: fileUrl(rel), alt: '', loading: 'lazy', decoding: 'async' }));
+    thumb.append(el('img', { src: thumbUrl(rel), alt: '', loading: 'lazy', decoding: 'async' }));
   } else if (VIDEO.has(file.ext)) {
     thumb.append(el('video', { src: `${fileUrl(rel)}#t=0.5`, preload: 'metadata', muted: '', playsinline: '', tabindex: '-1' }));
   } else {

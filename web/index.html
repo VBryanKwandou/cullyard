@@ -52,7 +52,7 @@
         <dl class="facts">
           <div><dt data-i18n="facts.kinds">File kinds</dt><dd class="num">10</dd></div>
           <div><dt data-i18n="facts.tools">MCP tools</dt><dd class="num">30</dd></div>
-          <div><dt data-i18n="facts.tests">Tests passing</dt><dd class="num" id="tests-count">32/32</dd></div>
+          <div><dt data-i18n="facts.tests">Tests passing</dt><dd class="num" id="tests-count">34/34</dd></div>
         </dl>
       </div>
 
@@ -205,37 +205,60 @@
     </section>
 
     <section class="wrap section" id="install">
-      <h2 class="h2" data-i18n="install.title">Install</h2>
-      <p class="body narrow" data-i18n="install.p">You need Node.js 20 or newer. FFmpeg and FFprobe ship with the package, so video, audio and timeline rendering work out of the box on Windows. Replace the folder with your own.</p>
+      <h2 class="h2" data-i18n="install.title">Install and run locally</h2>
+      <p class="body narrow" data-i18n="install.p">You need Node.js 20 or newer. Download the Windows installer below to unpack Cullyard into your user folder (no admin rights), install dependencies, wire Antigravity MCP, and open the live desk on http://127.0.0.1:4870.</p>
+      <div class="dl-row">
+        <a class="btn primary" href="/Cullyard.cmd" download="Cullyard.cmd" data-i18n="install.dl">Download Cullyard.cmd</a>
+        <a class="dl-link" href="/install.ps1" download="install.ps1">install.ps1</a>
+        <a class="dl-link" href="/cullyard-app.zip" download="cullyard-app.zip">cullyard-app.zip</a>
+      </div>
+      <div class="desk-bar" id="desk-bar" role="status" aria-live="polite">
+        <div class="desk-bar-msg"><span class="desk-bar-dot" aria-hidden="true"></span><span id="desk-status-text" data-i18n="desk.checking">Checking local desk on http://127.0.0.1:4870…</span></div>
+        <div class="desk-bar-actions">
+          <a class="open-desk" id="desk-open" href="http://127.0.0.1:4870" target="_blank" rel="noopener" hidden data-i18n="desk.open">Open desk</a>
+          <button type="button" id="desk-recheck" data-i18n="desk.recheck">Recheck</button>
+        </div>
+      </div>
       <div class="tabs reveal">
         <div class="tablist" role="tablist">
-          <button role="tab" aria-selected="true" aria-controls="p-cc" id="t-cc">Claude Code</button>
+          <button role="tab" aria-selected="true" aria-controls="p-win" id="t-win" data-i18n="install.win">Windows Installer</button>
           <button role="tab" aria-selected="false" aria-controls="p-ag" id="t-ag" tabindex="-1">Antigravity</button>
-          <button role="tab" aria-selected="false" aria-controls="p-any" id="t-any" tabindex="-1" data-i18n="install.other">Any MCP client</button>
+          <button role="tab" aria-selected="false" aria-controls="p-cc" id="t-cc" tabindex="-1">Claude Code</button>
+          <button role="tab" aria-selected="false" aria-controls="p-any" id="t-any" tabindex="-1" data-i18n="install.other">Localhost Manual</button>
         </div>
-        <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc">
-          <pre><code>claude mcp add cullyard -- npx -y github:VBryanKwandou/cullyard "D:\Shoots\Bali"</code></pre>
+        <div class="panel" role="tabpanel" id="p-win" aria-labelledby="t-win">
+          <pre><code>curl -fsSL https://cullyard.vercel.app/Cullyard.cmd -o "%USERPROFILE%\Cullyard.cmd" &amp;&amp; "%USERPROFILE%\Cullyard.cmd"
+
+# PowerShell
+irm https://cullyard.vercel.app/install.ps1 | iex</code></pre>
           <button class="copy" type="button" data-i18n="install.copy">Copy</button>
         </div>
         <div class="panel" role="tabpanel" id="p-ag" aria-labelledby="t-ag" hidden>
-          <pre><code>{
+          <pre><code>agy mcp add cullyard node "%USERPROFILE%\Cullyard\app\bin\cullyard.js" "D:\Shoots\Bali"
+
+{
   "mcpServers": {
     "cullyard": {
-      "command": "cmd.exe",
-      "args": ["/d", "/c", "npx", "-y", "github:VBryanKwandou/cullyard", "D:\\Shoots\\Bali"]
+      "command": "node",
+      "args": ["C:\\Users\\YOU\\Cullyard\\app\\bin\\cullyard.js", "D:\\Shoots\\Bali"]
     }
   }
 }</code></pre>
           <button class="copy" type="button" data-i18n="install.copy">Copy</button>
         </div>
+        <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc" hidden>
+          <pre><code>claude mcp add cullyard -- npx -y github:VBryanKwandou/cullyard "D:\Shoots\Bali"</code></pre>
+          <button class="copy" type="button" data-i18n="install.copy">Copy</button>
+        </div>
         <div class="panel" role="tabpanel" id="p-any" aria-labelledby="t-any" hidden>
           <pre><code>git clone https://github.com/VBryanKwandou/cullyard
-cd cullyard && npm install && npm test
-node bin/cullyard.js "D:\Shoots\Bali"     # MCP over stdio + desk on :4870</code></pre>
+cd cullyard &amp;&amp; npm install &amp;&amp; npm test
+node bin/cullyard.js "D:\Shoots\Bali" --desk-only --open   # http://127.0.0.1:4870
+node bin/cullyard.js "D:\Shoots\Bali" --no-desk             # MCP stdio only</code></pre>
           <button class="copy" type="button" data-i18n="install.copy">Copy</button>
         </div>
       </div>
-      <p class="fine" data-i18n="install.seal">To seal runs, set CULLYARD_KEYPAIR to a devnet keypair file. Without it, sorting and editing work the same and seal_run politely says no.</p>
+      <p class="fine" data-i18n="install.seal">Cullyard.cmd adds cullyard and cullyard-desk to your PATH and wires Antigravity automatically when agy is installed. Set CULLYARD_PORT to change port 4870, or CULLYARD_KEYPAIR to enable devnet seals.</p>
     </section>
 
     <section class="wrap section" id="kit">

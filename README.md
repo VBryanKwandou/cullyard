@@ -20,7 +20,42 @@ Cullyard is a local MCP server with a desk in the browser. Claude Code, Antigrav
 
 Unknown extensions are still listed as `other`. The desk never refuses a file because of its extension.
 
-## Install
+## Quick Install (Windows One-Click)
+
+Download [Cullyard.cmd](https://cullyard.vercel.app/Cullyard.cmd) and double-click it, or run in Command Prompt:
+
+```cmd
+curl -fsSL https://cullyard.vercel.app/Cullyard.cmd -o "%USERPROFILE%\Cullyard.cmd" && "%USERPROFILE%\Cullyard.cmd"
+```
+
+PowerShell:
+
+```powershell
+irm https://cullyard.vercel.app/install.ps1 | iex
+```
+
+The installer requires no administrator rights. It:
+
+1. Checks for Node.js 20 or newer (installs LTS via `winget` when missing).
+2. Downloads `cullyard-app.zip` into `%USERPROFILE%\Cullyard\app` and runs `npm install --omit=dev`.
+3. Creates `%USERPROFILE%\Cullyard\workspace`, writes `cullyard.cmd` and `cullyard-desk.cmd` into `%LOCALAPPDATA%\cullyard`, and adds that folder to your User `PATH`.
+4. Wires Antigravity MCP automatically (`agy mcp add cullyard ...`) when the `agy` CLI is available.
+5. Launches the localhost desk on `http://127.0.0.1:4870` and opens it in your browser.
+
+Flags supported by `Cullyard.cmd`: `--no-launch`, `--workspace "<path>"`, `--port <number>`, `--base-url <url>`.
+
+CLI flags supported by `bin/cullyard.js`:
+
+| Flag | What it does |
+| --- | --- |
+| `--desk-only` | Runs only the browser desk server on `127.0.0.1:<port>` (no stdio MCP loop) |
+| `--open` | Opens `http://127.0.0.1:<port>` in your default browser |
+| `--port <n>` | Overrides `CULLYARD_PORT` (default `4870`) |
+| `--no-desk` | Runs MCP over stdio without starting the desk |
+
+Localhost desk endpoints: `/api/health` (with loopback and `*.vercel.app` CORS so the landing page detects a live desk), `/api/thumb?path=<rel>` (cached `160x160` JPEG thumbnails for fast browsing of 20-30 MB camera files), `/api/state`, `/api/file` (byte-range streaming), `/api/read`, `/api/move`, `/api/lane`, `/api/upload`, and `/api/undo`. Non-loopback `Host` headers are rejected with `403`.
+
+## Manual Install (MCP Clients)
 
 You need Node.js 20 or newer. FFmpeg and FFprobe ship inside the package, so video and audio inspection, editing and timeline rendering work on a clean Windows machine.
 
@@ -165,6 +200,24 @@ video/      marketing video
 - In live blind testing with Antigravity (`agy --print`), `contact_sheet` delivered inline pixels accurately; `preview_image` was offloaded to a resource path without an inline image block in that response. All four visual tools also write `.cullyard/previews/<name>.jpg` and return `previewPath` as a fallback.
 - The timeline renderer is single-track with transitions and a ducked music bed; it does not have multi-track compositing, keyframe animation curves or colour LUTs.
 - Seals use Solana devnet only.
+
+## Ringkasan Bahasa Indonesia
+
+Cullyard adalah server MCP lokal dan desk browser di `http://127.0.0.1:4870` untuk memilah dan mengedit foto, RAW, video, musik, dokumen, dan PDF tanpa mengunggah file ke server luar.
+
+**Pasang cepat di Windows (tanpa admin):**
+
+```cmd
+curl -fsSL https://cullyard.vercel.app/Cullyard.cmd -o "%USERPROFILE%\Cullyard.cmd" && "%USERPROFILE%\Cullyard.cmd"
+```
+
+Atau lewat PowerShell:
+
+```powershell
+irm https://cullyard.vercel.app/install.ps1 | iex
+```
+
+Installer memasang aplikasi di `%USERPROFILE%\Cullyard\app`, menyiapkan folder kerja di `%USERPROFILE%\Cullyard\workspace`, menambahkan launcher `cullyard` dan `cullyard-desk` ke PATH pengguna, mendaftarkan server MCP `cullyard` ke Antigravity secara otomatis bila `agy` tersedia, lalu membuka desk lokal.
 
 ## License
 

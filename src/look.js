@@ -60,9 +60,9 @@ function exposureStats(px) {
 }
 
 // 64-bit difference hash: near-identical frames (bursts, brackets) land within a few bits.
-async function dHash(abs) {
+async function dHash(src) {
   const s = await sharp();
-  const px = await s(abs, { failOn: 'none' }).rotate().greyscale().resize(9, 8, { fit: 'fill' }).raw().toBuffer();
+  const px = await (typeof src === 'string' ? s(src, { failOn: 'none' }).rotate() : src.clone()).greyscale().resize(9, 8, { fit: 'fill' }).raw().toBuffer();
   let bits = '';
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits += px[y * 9 + x] < px[y * 9 + x + 1] ? '1' : '0';
   return BigInt('0b' + bits).toString(16).padStart(16, '0');
@@ -70,9 +70,9 @@ async function dHash(abs) {
 
 // Mean colour of a 3×3 grid. dHash is blind to colour, so the same framing at golden
 // hour and at blue hour would otherwise look like one burst.
-async function colourPrint(abs) {
+async function colourPrint(src) {
   const s = await sharp();
-  const px = await s(abs, { failOn: 'none' }).rotate().removeAlpha().resize(3, 3, { fit: 'fill' }).raw().toBuffer();
+  const px = await (typeof src === 'string' ? s(src, { failOn: 'none' }).rotate() : src.clone()).removeAlpha().resize(3, 3, { fit: 'fill' }).raw().toBuffer();
   return px.toString('hex');
 }
 
@@ -97,7 +97,15 @@ export function hamming(a, b) {
 
 export async function measurePhoto(abs) {
   const s = await sharp();
-  const grey = s(abs, { failOn: 'none' }).rotate().greyscale().resize(SIDE, SIDE, { fit: 'inside', withoutEnlargement: true });
+  // Decode and resize once so 20-30 MB camera JPEGs are not decoded three separate times.
+  const { data: rgb, info: rgbInfo } = await s(abs, { failOn: 'none' })
+    .rotate()
+    .resize(SIDE, SIDE, { fit: 'inside', withoutEnlargement: true })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const baseImg = s(rgb, { raw: { width: rgbInfo.width, height: rgbInfo.height, channels: rgbInfo.channels } });
+  const grey = baseImg.clone().greyscale();
   const { data, info } = await grey.clone().raw().toBuffer({ resolveWithObject: true });
   // Focus is measured on a denoised, contrast-stretched copy: median(3) removes
   // high-ISO sensor grain that fools the Laplacian, while normalise() keeps dark
@@ -105,12 +113,13 @@ export async function measurePhoto(abs) {
   const base = info.width >= 3 && info.height >= 3 ? grey.clone().median(3) : grey.clone();
   const stretched = await base.normalise().raw().toBuffer();
   const lap = laplacianStats(stretched, info.width, info.height);
+  const [hash, colour] = await Promise.all([dHash(baseImg), colourPrint(baseImg)]);
   return {
     sharpness: Math.round(lap.global),
     subjectSharpness: Math.round(lap.peak),
     exposure: exposureStats(data),
-    hash: await dHash(abs),
-    colour: await colourPrint(abs),
+    hash,
+    colour,
   };
 }
 

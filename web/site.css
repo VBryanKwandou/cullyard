@@ -129,6 +129,20 @@ figcaption { font-size: 13px; color: var(--faint); margin-top: 10px; }
 .copy { position: absolute; top: 12px; right: 12px; background: var(--raised); border: 1px solid var(--line-strong); color: var(--muted); border-radius: 7px; padding: 4px 10px; font: 12px var(--mono); cursor: pointer; transition: color .15s, border-color .15s; }
 .copy:hover { color: var(--text); }
 .copy.done { color: var(--ok); border-color: var(--ok); }
+.dl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 22px; }
+.dl-link { font: 500 13px var(--mono); color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line-strong); padding-bottom: 2px; transition: color .15s, border-color .15s; }
+.dl-link:hover { color: var(--text); border-color: var(--accent); }
+.desk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: 14px; color: var(--muted); }
+.desk-bar.on { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.desk-bar-msg { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.desk-bar-msg b { color: var(--text); font-weight: 550; }
+.desk-bar-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.desk-bar.on .desk-bar-dot { background: var(--ok); }
+.desk-bar-actions { display: flex; align-items: center; gap: 8px; }
+.desk-bar button, .desk-bar a.open-desk { background: var(--raised); border: 1px solid var(--line-strong); color: var(--text); border-radius: 7px; padding: 5px 12px; font: 500 12px var(--mono); cursor: pointer; text-decoration: none; transition: border-color .15s, color .15s; }
+.desk-bar button:hover, .desk-bar a.open-desk:hover { border-color: var(--accent); }
+.desk-bar a.open-desk { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.desk-bar a.open-desk[hidden] { display: none; }
 .fine { font-size: 14px; color: var(--faint); margin-top: 14px; }
 
 .kit { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; margin-top: 28px; align-items: start; }
